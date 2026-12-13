@@ -1,0 +1,75 @@
+{
+  "title": "Authentication",
+  "subtitle": "",
+  "summary": "Add sign-in to lumen-web with OpenID Connect. Register the app with the identity provider, wire up the client and protect private routes. At the end you can sign in, stay signed in across reloads and sign out.",
+  "sections": [
+    {
+      "n": "Provider",
+      "s": "An OIDC app registered with the right URLs.",
+      "steps": [
+        {
+          "t": "Create the OIDC app",
+          "w": "human",
+          "do": "In the identity provider, create a single-page app for lumen-web. This needs admin rights there.",
+          "ex": "A client ID and an issuer URL.",
+          "no": "Ask an identity provider admin to create the app or give you rights."
+        },
+        {
+          "t": "Add the redirect URLs",
+          "w": "human",
+          "do": "Add `http://localhost:5173/callback` and the production callback as allowed redirect and logout URLs.",
+          "ex": "Both URLs are listed in the app settings.",
+          "no": "Check for trailing slashes. The URLs must match exactly."
+        }
+      ]
+    },
+    {
+      "n": "Code",
+      "s": "Sign-in wired into the app.",
+      "steps": [
+        {
+          "t": "Install the OIDC client",
+          "w": "agent",
+          "do": "Add the client library and its React bindings.",
+          "c": "pnpm add oidc-client-ts react-oidc-context",
+          "ex": "Both packages appear in `package.json`.",
+          "no": "Delete `node_modules` and run `pnpm install` again."
+        },
+        {
+          "t": "Wrap the app in AuthProvider",
+          "w": "agent",
+          "do": "Add `AuthProvider` in `src/main.tsx` with the issuer, client ID and redirect URL read from `.env`.",
+          "c": "pnpm build",
+          "ex": "The build exits 0.",
+          "no": "Env variables must start with `VITE_` to reach the browser."
+        },
+        {
+          "t": "Protect private routes",
+          "w": "agent",
+          "do": "Send signed-out users to sign-in when they open a private route.",
+          "ex": "Opening `/settings` while signed out goes to the sign-in page.",
+          "no": "Make the check wait until `isLoading` is false."
+        }
+      ]
+    },
+    {
+      "n": "Check",
+      "s": "Sign-in confirmed in a browser.",
+      "steps": [
+        {
+          "t": "Sign in and out in a browser",
+          "w": "human",
+          "do": "Sign in with a test account, reload the page, then sign out.",
+          "ex": "You stay signed in after the reload, and signing out returns you to the home page.",
+          "no": "Look for a redirect URL mismatch in the identity provider's logs."
+        }
+      ]
+    }
+  ],
+  "done": [
+    "1.1",
+    "1.2",
+    "2.1"
+  ],
+  "opened": null
+}

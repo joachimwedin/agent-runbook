@@ -1,0 +1,56 @@
+# runbook
+
+Runbooks are plans written as checklists: numbered sections of steps, each marked for a Human or an Agent, with what to do, what to expect and what to do if it fails. This repo holds the app that shows them and the Claude Code skill that writes them.
+
+- **The app** lists every runbook in one folder at `http://localhost:2665`. Ticking a step saves it to the runbook's JSON file, and a runbook written into the folder appears without a reload. It works in any browser.
+- **The server** serves the app and reads and writes the folder. It listens on `127.0.0.1:2665` only and runs at login as a macOS LaunchAgent or a systemd user service.
+- **The `runbook` skill** turns a plan into a runbook file and checks it.
+
+The file format is defined in [`schema/runbook.schema.json`](schema/runbook.schema.json); [`fixtures/runbooks/`](fixtures/runbooks/) has four examples.
+
+## Run it
+
+Needs Node 22.18 or newer.
+
+```sh
+npm ci
+npm run build
+RUNBOOKS_DIR=~/runbooks npm start
+```
+
+Then open `http://localhost:2665`. The server stops with a message if port 2665 is taken; it never moves to another port.
+
+## Install the service
+
+The service starts the server at login and restarts it if it fails. Build first, then install with the folder to serve:
+
+```sh
+npm ci
+npm run build
+RUNBOOKS_DIR=~/runbooks npm run install-service
+```
+
+On macOS this writes `~/Library/LaunchAgents/com.runbook.plist`; on Linux, `~/.config/systemd/user/runbook.service`. It starts the service and prints the commands to restart it (needed after `git pull` and `npm run build`) and to uninstall it. On macOS the log is `~/Library/Logs/runbook.log`.
+
+## Install the plugin
+
+The repo is a Claude Code plugin marketplace with one plugin, `runbook`, which holds the skill. In Claude Code:
+
+```
+/plugin marketplace add <path to this repo>
+/plugin install runbook@runbook
+```
+
+Then ask Claude to turn a plan into a runbook.
+
+## Check runbook files
+
+```sh
+npm run validate -- ~/runbooks
+```
+
+It checks every file in the folder against the schema and the writing rules, nested runbooks included, and prints `ok:` when nothing is wrong.
+
+## Licence
+
+MIT

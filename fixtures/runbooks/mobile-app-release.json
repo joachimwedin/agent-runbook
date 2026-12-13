@@ -1,0 +1,43 @@
+{
+  "title": "Mobile app release",
+  "subtitle": "lumen-mobile · a React Native build to both app stores",
+  "summary": "Ship version 2.4 of lumen-mobile to the App Store and Google Play. Build and sign both apps, submit them for review and release once approved.",
+  "sections": [
+    {
+      "n": "Build",
+      "s": "Signed builds for iOS and Android.",
+      "steps": [
+        {
+          "t": "Bump the version",
+          "w": "agent",
+          "do": "Set the version to `2.4.0` in `app.json` and commit.",
+          "ex": "`app.json` shows `2.4.0`.",
+          "no": "Check that `ios.buildNumber` and `android.versionCode` went up too."
+        },
+        {
+          "t": "Build both apps",
+          "w": "agent",
+          "do": "Run the production builds.",
+          "c": "eas build --platform all --profile production",
+          "ex": "Two finished builds in the EAS dashboard.",
+          "no": "Open the failed build log and fix the first error."
+        }
+      ]
+    },
+    {
+      "n": "Submit",
+      "s": "Both apps sent for review.",
+      "steps": [
+        {
+          "t": "Submit to the stores",
+          "w": "human",
+          "do": "Submit both builds with the release notes. This needs your store accounts.",
+          "ex": "Both apps show “Waiting for review”.",
+          "no": "Fix any missing store listing fields the console points out."
+        }
+      ]
+    }
+  ],
+  "done": [],
+  "opened": null
+}

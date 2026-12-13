@@ -1,0 +1,360 @@
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { AgentIcon, CheckIcon, CopyIcon, HumanIcon, RunbookIcon } from './icons.tsx'
+import { countSteps, isDone, parentOf, stepsOf, type NumberedStep, type Runbook, type Runbooks } from './model.ts'
+
+interface Props {
+  file: string
+  runbooks: Runbooks
+  focus: string | undefined
+  onSave(file: string, runbook: Runbook): void
+}
+
+// How a card is shown, apart from being done: opened by its header, or animating. Cards start closed.
+interface CardLook {
+  open?: boolean
+  just?: boolean
+  flash?: boolean
+}
+
+const WHO = { agent: 'Agent', human: 'Human', runbook: 'Runbook' }
+const ROLE_ICONS = { agent: AgentIcon, human: HumanIcon, runbook: RunbookIcon }
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
+  const rb = runbooks[file]
+  const steps = stepsOf(rb)
+  const parent = parentOf(runbooks, file)
+  const [looks, setLooks] = useState<Record<string, CardLook>>(() => (focus ? { [focus]: { flash: true } } : {}))
+  const [poppedSection, setPoppedSection] = useState<number | null>(null)
+  const header = useRef<HTMLDivElement>(null)
+
+  const patchLook = (id: string, change: CardLook) => setLooks((all) => ({ ...all, [id]: { ...all[id], ...change } }))
+  const later = (ms: number, then: () => void) => setTimeout(then, ms)
+
+  useEffect(() => {
+    onSave(file, { ...runbooks[file], opened: new Date().toISOString() })
+    // Mounted once per visit: content changes while the runbook is open must not write `opened` again.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    document.title = rb.title
+  }, [rb.title])
+
+  useLayoutEffect(() => {
+    if (!focus) {
+      scrollTo(0, 0)
+      return
+    }
+    document.getElementById('c' + focus)?.scrollIntoView({ block: 'center' })
+    const t = later(1200, () => patchLook(focus, { flash: false }))
+    return () => clearTimeout(t)
+  }, [focus])
+
+  useLayoutEffect(() => {
+    const pad = () => {
+      const height = header.current?.parentElement?.getBoundingClientRect().height ?? 0
+      document.documentElement.style.scrollPaddingTop = Math.ceil(height + 12) + 'px'
+    }
+    pad()
+    addEventListener('resize', pad)
+    return () => removeEventListener('resize', pad)
+  })
+
+  const sectionStats = (book: Runbook, i: number) => {
+    const own = stepsOf(book).filter((s) => s.section === i)
+    const done = own.filter((s) => isDone(runbooks, book, s)).length
+    return { n: own.length, done, full: done === own.length }
+  }
+
+  function tick(s: NumberedStep, checked: boolean) {
+    if (s.step.w === 'runbook') return
+    const done = checked ? [...new Set([...rb.done, s.id])] : rb.done.filter((id) => id !== s.id)
+    const next = { ...rb, done }
+    onSave(file, next)
+    if (checked) {
+      patchLook(s.id, { open: false, just: true })
+      later(700, () => patchLook(s.id, { just: false }))
+    }
+    if (sectionStats(next, s.section).full && !sectionStats(rb, s.section).full) {
+      setPoppedSection(s.section)
+      later(500, () => setPoppedSection(null))
+    }
+  }
+
+  const toggleCard = (s: NumberedStep) => patchLook(s.id, { open: !looks[s.id]?.open })
+
+  const total = countSteps(runbooks, rb, steps)
+
+  return (
+    <>
+      <header className="w top">
+        <nav className="crumb" aria-label="Breadcrumb">
+          <a href="#/">All runbooks</a>
+          {parent ? (
+            <>
+              <span>›</span>
+              <a href={`#/${encodeURIComponent(parent.file)}/${parent.id}`}>{runbooks[parent.file].title}</a>
+              <span>›</span>
+              <span className="cur">
+                {parent.id} {parent.title}
+              </span>
+            </>
+          ) : (
+            <>
+              <span>›</span>
+              <span className="cur">{rb.title}</span>
+            </>
+          )}
+        </nav>
+        <h1>{rb.title}</h1>
+        {!parent && rb.subtitle && <p className="sub">{rb.subtitle}</p>}
+      </header>
+      <div className="pg">
+        <div
+          ref={header}
+          className="w pgr"
+          id="top"
+          title="Back to top"
+          onClick={() => scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' })}
+        >
+          <span className="bar">
+            <i id="bar" style={{ width: `${(total.done / total.total) * 100}%` }}></i>
+          </span>
+          <span className="cnt" id="cnt">
+            {total.done} of {total.total} steps
+          </span>
+        </div>
+      </div>
+      <section className="w intro">
+        {rb.summary && <p className="summary">{rb.summary}</p>}
+        <nav className="ix" aria-label="Sections" style={{ '--dg': String(rb.sections.length).length } as object}>
+          <div className="ixc" id="ix">
+            {rb.sections.map((g, i) => {
+              const st = sectionStats(rb, i)
+              const agent = g.steps.filter((s) => s.w === 'agent').length
+              const human = g.steps.filter((s) => s.w === 'human').length
+              const go = (e: MouseEvent) => {
+                e.preventDefault()
+                document.getElementById('g' + i)?.scrollIntoView({ block: 'start' })
+              }
+              return (
+                <a
+                  key={i}
+                  href={`#g${i}`}
+                  onClick={go}
+                  className={st.full ? 'xr full' : 'xr'}
+                  title={`${g.n}: ${agent} agent, ${human} human`}
+                >
+                  <span className="xn">{i + 1}</span>
+                  <span className="xt">
+                    <span className="xtt">{g.n}</span>
+                    {g.s && <span className="xsm">{g.s}</span>}
+                  </span>
+                  <span className="xc">
+                    <span className={agent ? 'a' : 'a z'}>
+                      <AgentIcon />
+                      {agent}
+                    </span>
+                    <span className={human ? 'h' : 'h z'}>
+                      <HumanIcon />
+                      {human}
+                    </span>
+                  </span>
+                  <span className="xf">{st.full ? '✓' : `${st.done}/${st.n}`}</span>
+                </a>
+              )
+            })}
+          </div>
+        </nav>
+      </section>
+      <div className="w list">
+        {rb.sections.map((g, i) => {
+          const st = sectionStats(rb, i)
+          return (
+            <section className="grp" id={'g' + i} key={i}>
+              <h2 className={'gh' + (st.full ? ' full' : '') + (poppedSection === i ? ' just' : '')} id={'h' + i}>
+                <span>
+                  <span className="gno">{i + 1}.</span> {g.n}
+                </span>
+                <span className="gst">{st.full ? 'Complete' : `${st.done} of ${st.n} done`}</span>
+              </h2>
+              <div className="gcards">
+                {steps
+                  .filter((s) => s.section === i)
+                  .map((s) => (
+                    <StepCard
+                      key={s.id}
+                      s={s}
+                      runbooks={runbooks}
+                      done={isDone(runbooks, rb, s)}
+                      look={looks[s.id] ?? {}}
+                      onTick={(checked) => tick(s, checked)}
+                      onToggle={() => toggleCard(s)}
+                    />
+                  ))}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+interface CardProps {
+  s: NumberedStep
+  runbooks: Runbooks
+  done: boolean
+  look: CardLook
+  onTick(checked: boolean): void
+  onToggle(): void
+}
+
+function StepCard({ s: { step, id }, runbooks, done, look, onTick, onToggle }: CardProps) {
+  const nested = step.w === 'runbook'
+  const child = nested ? runbooks[step.rb] : undefined
+  const Icon = ROLE_ICONS[step.w]
+  // The reference stylesheet hides a not-done body with `shut` and shows a done body with `open`.
+  const shown = done ? look.open && 'open' : !look.open && 'shut'
+  const classes = ['cd', done && 'on', shown, look.just && 'just', look.flash && 'flash']
+
+  const onHeaderClick = (e: MouseEvent) => {
+    if ((e.target as Element).closest('.ck')) return
+    onToggle()
+  }
+
+  return (
+    <article className={classes.filter(Boolean).join(' ')} id={'c' + id}>
+      <div className="hd" onClick={onHeaderClick}>
+        <input
+          type="checkbox"
+          className={nested ? 'ck rbk' : 'ck'}
+          id={'k' + id}
+          checked={done}
+          onChange={(e) => onTick(e.target.checked)}
+          onClick={
+            nested
+              ? (e) => {
+                  e.preventDefault()
+                  location.hash = '#/' + encodeURIComponent(step.rb)
+                }
+              : undefined
+          }
+          aria-label={`${id} done${nested ? ' (ticks itself when the runbook is finished)' : ''}`}
+        />
+        <span className="id">{id}</span>
+        <span className="ttl">{step.t}</span>
+        <span
+          className={`who ${step.w}`}
+          title={step.w === 'runbook' ? `Runbook: ${child ? child.title : step.rb}` : `${WHO[step.w]} step`}
+        >
+          <Icon />
+          <span className="sr">{WHO[step.w]}</span>
+        </span>
+      </div>
+      <div className="bd">
+        {step.w === 'runbook' ? (
+          <NestedBody text={step.do} file={step.rb} child={child} runbooks={runbooks} />
+        ) : (
+          <>
+            <div className="sx do">
+              <h4>Do</h4>
+              <p>
+                <Rich text={step.do} />
+              </p>
+              {step.c !== undefined && <CommandBox commands={[step.c].flat()} />}
+            </div>
+            <div className="sx ex">
+              <h4>Expect</h4>
+              <p>
+                <Rich text={step.ex} />
+              </p>
+            </div>
+            <div className="sx no">
+              <h4>If not</h4>
+              <p>
+                <Rich text={step.no} />
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+    </article>
+  )
+}
+
+function NestedBody({ text, file, child, runbooks }: { text: string; file: string; child?: Runbook; runbooks: Runbooks }) {
+  const st = child ? countSteps(runbooks, child) : { done: 0, total: 0 }
+  return (
+    <div className="sx do">
+      <h4>Do</h4>
+      <p>
+        <Rich text={text} />
+      </p>
+      <div className="rbp">
+        <span className="rb">
+          <i style={{ width: `${st.total ? (st.done / st.total) * 100 : 0}%` }}></i>
+        </span>
+        <span className="n">
+          {st.done} of {st.total} steps
+        </span>
+        <a className="rbo" href={`#/${encodeURIComponent(file)}`}>
+          Open runbook →
+        </a>
+      </div>
+    </div>
+  )
+}
+
+function CommandBox({ commands }: { commands: string[] }) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const copy = () =>
+    navigator.clipboard.writeText(commands.join('\n')).then(
+      () => {
+        setCopied(true)
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setCopied(false), 1400)
+      },
+      () => {},
+    )
+
+  return (
+    <div className="cm">
+      <pre>
+        {commands.map((c, i) => (
+          <Fragment key={i}>
+            {i > 0 && '\n'}
+            <span className="ln">{c}</span>
+          </Fragment>
+        ))}
+      </pre>
+      <button
+        className={copied ? 'cp done' : 'cp'}
+        type="button"
+        onClick={copy}
+        aria-label={commands.length > 1 ? `Copy all ${commands.length} commands` : 'Copy command'}
+      >
+        <CopyIcon />
+        <CheckIcon />
+      </button>
+    </div>
+  )
+}
+
+// Backticks render as code chips and **text** as bold; everything else is plain text.
+function Rich({ text }: { text: string }) {
+  const parts: ReactNode[] = []
+  text.split(/(`[^`]+`)/).forEach((part, i) => {
+    if (/^`[^`]+`$/.test(part)) parts.push(<code key={i}>{part.slice(1, -1)}</code>)
+    else {
+      part.split(/(\*\*[^*]+\*\*)/).forEach((bit, j) => {
+        parts.push(/^\*\*[^*]+\*\*$/.test(bit) ? <b key={`${i}.${j}`}>{bit.slice(2, -2)}</b> : bit)
+      })
+    }
+  })
+  return parts
+}

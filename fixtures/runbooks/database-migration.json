@@ -1,0 +1,46 @@
+{
+  "title": "Database migration",
+  "subtitle": "platform · Postgres 14 to 16 with no downtime",
+  "summary": "Move the main database from Postgres 14 to 16 using logical replication, then switch traffic over without downtime.",
+  "sections": [
+    {
+      "n": "Replicate",
+      "s": "A Postgres 16 replica in sync.",
+      "steps": [
+        {
+          "t": "Create the Postgres 16 instance",
+          "w": "agent",
+          "do": "Provision the new instance with the same size and settings.",
+          "ex": "The instance is running and reachable.",
+          "no": "Check the network rules allow the app servers."
+        },
+        {
+          "t": "Start logical replication",
+          "w": "agent",
+          "do": "Create the publication and subscription.",
+          "ex": "Replication lag under one second.",
+          "no": "Check `wal_level` is `logical` on the old server."
+        }
+      ]
+    },
+    {
+      "n": "Switch",
+      "s": "Traffic on Postgres 16.",
+      "steps": [
+        {
+          "t": "Switch the app over",
+          "w": "human",
+          "do": "Point the app at the new database during the agreed window.",
+          "ex": "Errors stay flat and the app works.",
+          "no": "Point the app back at the old database."
+        }
+      ]
+    }
+  ],
+  "done": [
+    "1.1",
+    "1.2",
+    "2.1"
+  ],
+  "opened": null
+}

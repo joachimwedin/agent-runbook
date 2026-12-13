@@ -1,0 +1,235 @@
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { request } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { startServer, type RunningServer } from './server.ts'
+
+const FIXTURES = join(import.meta.dirname, '..', 'fixtures', 'runbooks')
+const MAIN = join(import.meta.dirname, 'main.ts')
+
+let dir: string
+let appDir: string
+let server: RunningServer
+
+beforeEach(async () => {
+  const root = mkdtempSync(join(tmpdir(), 'runbook-server-'))
+  dir = join(root, 'runbooks')
+  appDir = join(root, 'dist')
+  cpSync(FIXTURES, dir, { recursive: true })
+  mkdirSync(join(appDir, 'assets'), { recursive: true })
+  writeFileSync(join(appDir, 'index.html'), '<!doctype html><title>Runbooks</title>')
+  writeFileSync(join(appDir, 'assets', 'app.js'), 'console.log(1)')
+  server = await startServer({ dir, appDir, port: 0 })
+})
+
+afterEach(async () => {
+  await server.close()
+  rmSync(join(dir, '..'), { recursive: true, force: true })
+})
+
+const api = (path: string, init?: RequestInit) => fetch(server.url + path, init)
+
+describe('runbooks API', () => {
+  test('Given a folder with runbooks and other files When listing Then it returns every runbook and the folder path', async () => {
+    // Given
+    writeFileSync(join(dir, 'notes.json'), '{"note": "not a runbook"}')
+    writeFileSync(join(dir, 'broken.json'), '{"title": ')
+    writeFileSync(join(dir, 'readme.txt'), 'hello')
+
+    // When
+    const res = await api('/api/runbooks')
+    const body = (await res.json()) as { folder: string; runbooks: Record<string, { title: string }> }
+
+    // Then
+    expect(res.status).toBe(200)
+    expect(body.folder).toBe(dir)
+    expect(Object.keys(body.runbooks).sort()).toEqual([
+      'authentication.json',
+      'database-migration.json',
+      'mobile-app-release.json',
+      'react-repo-setup.json',
+    ])
+    expect(body.runbooks['authentication.json'].title).toBe('Authentication')
+  })
+
+  test('Given a runbook file When reading it Then it returns its content', async () => {
+    // When
+    const res = await api('/api/runbooks/database-migration.json')
+
+    // Then
+    expect(res.status).toBe(200)
+    expect(((await res.json()) as { title: string }).title).toBe('Database migration')
+  })
+
+  test('Given no such file When reading it Then it answers 404', async () => {
+    // When
+    const res = await api('/api/runbooks/missing.json')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test('Given a changed done list When writing the runbook Then the file on disk holds it', async () => {
+    // Given
+    const runbook = JSON.parse(readFileSync(join(dir, 'mobile-app-release.json'), 'utf8'))
+    runbook.done = ['1.1']
+
+    // When
+    const res = await api('/api/runbooks/mobile-app-release.json', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(runbook),
+    })
+
+    // Then
+    expect(res.status).toBe(204)
+    const onDisk = readFileSync(join(dir, 'mobile-app-release.json'), 'utf8')
+    expect(JSON.parse(onDisk).done).toEqual(['1.1'])
+    expect(onDisk).toBe(JSON.stringify(runbook, null, 2) + '\n')
+  })
+
+  test('Given a body that is not a runbook When writing Then it answers 400 and leaves the file alone', async () => {
+    // Given
+    const before = readFileSync(join(dir, 'mobile-app-release.json'), 'utf8')
+
+    // When
+    const res = await api('/api/runbooks/mobile-app-release.json', { method: 'PUT', body: '[1, 2]' })
+
+    // Then
+    expect(res.status).toBe(400)
+    expect(readFileSync(join(dir, 'mobile-app-release.json'), 'utf8')).toBe(before)
+  })
+
+  test('Given a file that does not exist When writing it Then it answers 404', async () => {
+    // When
+    const res = await api('/api/runbooks/new.json', { method: 'PUT', body: '{"title": "New", "sections": []}' })
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test('Given writes to one runbook that overlap When they finish Then every write succeeds', async () => {
+    // Given
+    const runbook = JSON.parse(readFileSync(join(dir, 'mobile-app-release.json'), 'utf8'))
+    const put = (done: string[]) =>
+      api('/api/runbooks/mobile-app-release.json', { method: 'PUT', body: JSON.stringify({ ...runbook, done }) })
+
+    // When
+    const responses = await Promise.all(Array.from({ length: 20 }, (_, i) => put([`1.${(i % 3) + 1}`])))
+
+    // Then
+    expect(responses.map((r) => r.status)).toEqual(Array(20).fill(204))
+  })
+
+  test('Given a name that leaves the folder When reading it Then it answers 400', async () => {
+    // When
+    const res = await api('/api/runbooks/..%2Fsecret.json')
+
+    // Then
+    expect(res.status).toBe(400)
+  })
+
+  test('Given a name with a malformed escape When reading it Then it answers 400', async () => {
+    // When
+    const res = await api('/api/runbooks/%E0.json')
+
+    // Then
+    expect(res.status).toBe(400)
+  })
+
+  test('Given a request for another host name When it arrives Then it answers 403', async () => {
+    // When
+    const status = await new Promise<number | undefined>((resolve, reject) => {
+      const req = request(server.url + '/api/runbooks', { headers: { host: 'evil.example:2665' } }, (res) => {
+        res.resume()
+        resolve(res.statusCode)
+      })
+      req.on('error', reject)
+      req.end()
+    })
+
+    // Then
+    expect(status).toBe(403)
+  })
+})
+
+describe('change events', () => {
+  test('Given an open event stream When a runbook is added to the folder Then a change event names it', async () => {
+    // Given
+    const controller = new AbortController()
+    const res = await api('/api/events', { signal: controller.signal })
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+    await reader.read()
+
+    // When
+    cpSync(join(FIXTURES, 'database-migration.json'), join(dir, 'new-runbook.json'))
+
+    // Then
+    let received = ''
+    const deadline = Date.now() + 3000
+    while (!received.includes('new-runbook.json') && Date.now() < deadline) {
+      const { value } = await Promise.race([
+        reader.read(),
+        new Promise<{ value: string }>((r) => setTimeout(() => r({ value: '' }), deadline - Date.now())),
+      ])
+      received += value ?? ''
+    }
+    controller.abort()
+    expect(received).toContain('event: change\ndata: {"file":"new-runbook.json"}')
+  })
+})
+
+describe('app files', () => {
+  test('Given a built app When opening the root Then it serves index.html', async () => {
+    // When
+    const res = await api('/')
+
+    // Then
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/html')
+    expect(await res.text()).toContain('<title>Runbooks</title>')
+  })
+
+  test('Given a built app When requesting an asset Then it serves it with its type', async () => {
+    // When
+    const res = await api('/assets/app.js')
+
+    // Then
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toContain('text/javascript')
+  })
+
+})
+
+describe('start-up', () => {
+  test('Given the port is taken When a second server starts Then it exits 1 naming the port', () => {
+    // Given
+    const port = new URL(server.url).port
+
+    // When
+    const run = spawnSync(process.execPath, [MAIN], {
+      env: { ...process.env, RUNBOOKS_DIR: dir, PORT: port },
+      encoding: 'utf8',
+      timeout: 10000,
+    })
+
+    // Then
+    expect(run.status).toBe(1)
+    expect(run.stderr).toContain(`Port ${port} on 127.0.0.1 is already in use`)
+  })
+
+  test('Given no RUNBOOKS_DIR When the server starts Then it exits 1 and says what to set', () => {
+    // When
+    const run = spawnSync(process.execPath, [MAIN], {
+      env: { ...process.env, RUNBOOKS_DIR: '' },
+      encoding: 'utf8',
+      timeout: 10000,
+    })
+
+    // Then
+    expect(run.status).toBe(1)
+    expect(run.stderr).toContain('RUNBOOKS_DIR')
+  })
+})

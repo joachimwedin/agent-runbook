@@ -1,0 +1,176 @@
+/* ===== Design tokens (Slate) ===== */
+:root{
+  color-scheme:dark;
+  --bg:#16181d; --card:#1d2026; --ink:#e4e6eb; --mute:#8b919d; --edge:#2e323b; --soft:#262a32; --code:#111317;
+  --acc:#a5b4fc;   /* accent: links, focus ring, runbook tile */
+  --ok:#4ade80;    /* done: checkboxes, progress, done cards */
+  --okk:#16181d;   /* tick mark on a green checkbox */
+  --hu:#fbbf77;    /* Human */
+  --llm:#5eead4;   /* Agent */
+  --f:"Manrope",system-ui,sans-serif;
+  --m:"Fira Code",ui-monospace,monospace;
+  --r:10px; --rs:8px;
+  --h1:clamp(30px,5vw,44px);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow-x:clip}
+button{font:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+code{font-family:var(--m);font-size:.86em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.w{max-width:1100px;margin:0 auto;padding-inline:max(4vw,16px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ===== Title area ===== */
+.top{padding-block:34px 18px}
+h1{font:600 var(--h1)/1.08 var(--m);margin:0;color:var(--ink)}
+.sub{margin:10px 0 0;font-size:17px;color:var(--mute);max-width:64ch}
+
+/* Breadcrumb above a runbook title */
+.crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:14.5px;color:var(--mute)}
+.crumb a{color:var(--mute);text-decoration:none}.crumb a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.crumb .cur{color:var(--ink)}
+
+/* Root title row: "Runbooks", then the folder path on the same line.
+   The folder text's x-height centre sits on the title's x-height centre:
+   baseline-align, then lift by (title x-height − small x-height) / 2.
+   Fira Code x-height = 0.5295em, so 14px text = 7.41px. */
+.th{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.th h1{margin-right:18px}
+.fw{display:inline-flex;align-items:baseline;gap:12px;position:relative;top:calc(3.7px - var(--h1) * .2648)}
+.fp{display:inline-flex;align-items:baseline;gap:7px;font:600 14px/1.5 var(--m);color:var(--mute)}
+.fp svg{width:16px;height:16px;flex:none;align-self:center}
+
+/* ===== Root list ===== */
+.rs{position:relative;margin:24px 0 0}
+.rs svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--mute);pointer-events:none}
+.rs input{width:100%;height:48px;padding:0 48px 0 44px;background:var(--card);border:1px solid var(--edge);border-radius:10px;font:16px var(--f);color:var(--ink)}
+.rs input::placeholder{color:var(--mute)}.rs input:focus{border-color:var(--mute);outline:none}
+.rs kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%);font:600 12px var(--m);color:var(--mute);border:1px solid var(--edge);border-radius:5px;padding:1px 7px}
+.rl{padding-bottom:80px}
+.rh{display:flex;align-items:center;gap:10px;margin:30px 0 10px;font:800 15px var(--f);letter-spacing:.02em;color:var(--mute)}
+.rh b{font:600 13px var(--m)}.rh>span{flex:1;height:1px;background:var(--edge)}
+.rg{display:flex;flex-direction:column}
+.rr{display:grid;grid-template-columns:28px minmax(0,1fr) 96px 96px 52px;gap:14px;align-items:center;min-height:52px;padding:6px 10px;border-bottom:1px solid var(--edge);color:var(--ink);text-decoration:none}
+.rr:last-child{border-bottom:0}
+.rr:hover{background:var(--soft)}
+.rt{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}.rt svg{width:16px;height:16px}
+.rn{display:flex;flex-direction:column}
+.rn b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rn>span{font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr.done .rn b{color:var(--mute)}
+.rc{display:flex;gap:10px;font:600 13.5px var(--m);white-space:nowrap}
+.rc span{display:inline-flex;align-items:center;gap:4px}.rc svg{width:14px;height:14px}
+.rc .a{color:var(--llm)}.rc .h{color:var(--hu)}.rc .z{opacity:.3}
+.rb{height:4px;border-radius:2px;background:var(--soft);overflow:hidden}.rb i{display:block;height:100%;background:var(--ok)}
+.rf{font:600 14.5px var(--m);color:var(--mute);text-align:right;white-space:nowrap}
+.rf.full{color:var(--ok);font-size:20px;line-height:1}
+.fold{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;margin-top:24px;background:none;border:1px dashed var(--edge);border-radius:10px;font:600 15px var(--f);color:var(--mute);text-align:left}
+.fold:hover{color:var(--ink);border-color:var(--mute)}
+.fold svg{width:16px;height:16px;flex:none;transition:transform .2s}.fold[aria-expanded=true] svg{transform:rotate(90deg)}
+.fold .ok{color:var(--ok);font:600 14px var(--m)}.fold .r{margin-left:auto;font-size:13.5px}
+.fold+.rg{margin-top:6px}
+.empty{padding:30px 10px;color:var(--mute);text-align:center}
+.rn mark{background:color-mix(in srgb,var(--acc) 30%,transparent);color:var(--ink);border-radius:3px;padding:0 1px}
+
+/* ===== Sticky progress header (click = back to top) ===== */
+.pg{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--edge)}
+.pgr{display:flex;align-items:center;gap:16px;min-height:60px;padding-block:16px;cursor:pointer}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.cnt{font:600 15px var(--m);color:var(--ink);white-space:nowrap}
+
+/* ===== Summary (under the sticky header) ===== */
+.intro{padding-block:20px 8px}
+.summary{margin:0 0 14px;color:var(--ink);font-size:18px;line-height:1.55;max-width:64ch}
+
+/* ===== Index: two-column table ===== */
+.ix{margin-top:20px}
+.ixc{columns:520px;column-gap:28px;margin-inline:-8px}
+.xr{display:grid;grid-template-columns:calc(var(--dg,2) * 10.5px) minmax(0,1fr) 104px 48px;column-gap:10px;align-items:start;min-height:50px;padding:12px 8px;border-bottom:1px solid var(--edge);color:var(--ink);text-decoration:none;font-size:17px;break-inside:avoid}
+.xr:hover{background:var(--soft)}
+.xn{font:600 16px/1.5 var(--m);color:var(--mute);position:relative;top:1.5px}
+.xr.full .xn{color:var(--ok)}
+.xt{display:flex;flex-direction:column;min-width:0}
+.xtt{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xsm{margin-top:3px;font-size:14.5px;line-height:1.4;font-weight:500;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xc{display:inline-flex;gap:12px;align-items:center;white-space:nowrap;align-self:center}
+.xc span{display:inline-flex;align-items:center;gap:5px;font:600 14.5px var(--m)}
+.xc svg{width:16px;height:16px}
+.xc .a{color:var(--llm)}.xc .h{color:var(--hu)}.xc .z{opacity:.3}
+.xf{font:600 14.5px var(--m);color:var(--mute);text-align:center;white-space:nowrap;align-self:center}
+.xr.full .xf{color:var(--ok);font-size:22px;line-height:1;font-weight:700}
+
+/* ===== Sections ===== */
+.list{padding-bottom:80px}
+.gh{font:600 20px/1.2 var(--m);margin:32px 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;min-height:40px}
+.gno{color:var(--mute)}
+.gst{font:500 14px var(--f);color:var(--mute)}
+.gh.full .gst{color:var(--ok);font-weight:700}
+.gh.just .gst{animation:pop .45s ease-out}
+
+/* ===== Step card ===== */
+.cd{background:var(--card);border:1px solid var(--edge);border-radius:var(--r);overflow:hidden;margin-bottom:10px}
+.hd{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 4px;cursor:pointer}
+.cd:not(.on) .hd:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.ck{appearance:none;position:relative;flex:none;width:24px;height:24px;margin:10px;border:2px solid var(--mute);border-radius:4px;background:var(--card);display:grid;place-items:center;cursor:pointer}
+.ck::before{content:"";position:absolute;inset:-10px -12px}  /* bigger hit area */
+.ck:checked{background:var(--ok);border-color:var(--ok)}
+.ck:checked::after{content:"";width:6px;height:11px;border:solid var(--okk);border-width:0 2.5px 2.5px 0;transform:translateY(-1px) rotate(45deg)}
+.ck.rbk:not(:checked){border-style:dashed}   /* nested runbook: ticks itself */
+.id{font:700 15px var(--m);color:var(--mute)}
+.ttl{flex:1;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.who{flex:none;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 16%,transparent)}
+.who svg{width:18px;height:18px}
+.who.human{color:var(--hu)}.who.agent{color:var(--llm)}.who.runbook{color:var(--acc)}
+
+/* Body: Do / Expect / If not (one line under the header, no lines between parts) */
+.bd{border-top:1px solid var(--edge);padding-bottom:12px}
+.sx{padding:12px 20px 12px 30px}
+.sx.do{padding-top:22px}
+.sx h4{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--ink)}
+.sx p{margin:0;font-size:15px}
+
+/* Nested runbook: progress and link in the body */
+.rbp{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.rbp .rb{flex:0 1 240px;height:6px;border-radius:3px}
+.rbp .n{font:600 14px var(--m);color:var(--mute)}
+.rbo{margin-left:auto;font:700 14px var(--f);color:var(--acc);text-decoration:none;padding:6px 2px}
+.rbo:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* Command box */
+.cm{position:relative;margin-top:8px;background:var(--code);border:1px solid var(--edge);border-radius:var(--rs)}
+.cm pre{margin:0;padding:11px 58px 11px 10px;font:13.5px/1.6 var(--m);overflow-x:auto}
+.cm pre{counter-reset:ln}
+.cm .ln{counter-increment:ln}
+.cm .ln::before{content:counter(ln);display:inline-block;width:1.8em;color:var(--mute);opacity:.6}
+.cp{position:absolute;top:50%;right:12px;transform:translateY(-50%);width:32px;height:32px;display:grid;place-items:center;padding:0;border:1px solid var(--edge);border-radius:6px;background:var(--card);color:var(--mute)}
+.cp:hover{color:var(--ink);background:var(--soft)}
+.cp svg{width:16px;height:16px}
+.cp .k{display:none;color:var(--ok)}
+.cp.done .i{display:none}.cp.done .k{display:block}
+
+/* Not-done card collapsed by its header */
+.cd.shut:not(.on) .bd{display:none}
+
+/* Done card: faint green tint, collapsed unless opened */
+.cd.on{background:color-mix(in srgb,var(--ok) 5%,var(--card));border-color:color-mix(in srgb,var(--ok) 30%,var(--edge))}
+.cd.on .hd:hover{background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.cd.on .id{color:var(--ok)}
+.cd.on .who{opacity:.4}
+.cd.on .bd{border-top-color:color-mix(in srgb,var(--ok) 18%,var(--edge))}
+.cd.on:not(.open) .bd{display:none}
+.cd.just{animation:glow .7s ease-out}.cd.just .ck{animation:pop .35s ease-out}
+.cd.flash{animation:glow 1.2s ease-out}
+@keyframes glow{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ok) 55%,transparent)}100%{box-shadow:0 0 0 14px transparent}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+@media(max-width:760px){
+  .rr{grid-template-columns:28px minmax(0,1fr) 52px}.rc,.rr .rb{display:none}
+}
+@media(max-width:560px){
+  .hd{flex-wrap:wrap;row-gap:4px}
+  .xr{grid-template-columns:calc(var(--dg,2) * 9px) minmax(0,1fr) auto 32px}
+}

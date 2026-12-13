@@ -1,0 +1,9 @@
+{
+  "name": "runbook",
+  "description": "Turn a plan into a runbook: a JSON checklist of Human and Agent steps, shown at localhost:2665 by the runbook app.",
+  "author": {
+    "name": "Joachim Wedin"
+  },
+  "repository": "https://github.com/joachimwedin/runbook",
+  "license": "MIT"
+}

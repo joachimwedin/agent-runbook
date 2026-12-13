@@ -1,8 +1,15 @@
 import type { Runbook, Runbooks } from './model.ts'
 
+export interface Folder {
+  // Absolute path.
+  path: string
+  // The path with a leading home folder written as `~`.
+  label: string
+}
+
 export interface Snapshot {
-  // Absolute path of the runbooks folder, or null before the first load.
-  folder: string | null
+  // The runbooks folder, or null before the first load.
+  folder: Folder | null
   runbooks: Runbooks
   error: string | null
 }
@@ -62,8 +69,8 @@ export class RunbookStore {
     try {
       const res = await fetch('/api/runbooks')
       if (!res.ok) throw new Error(await res.text())
-      const { folder, runbooks } = (await res.json()) as { folder: string; runbooks: Runbooks }
-      this.set({ folder, runbooks, error: null })
+      const { folder, label, runbooks } = (await res.json()) as { folder: string; label: string; runbooks: Runbooks }
+      this.set({ folder: { path: folder, label }, runbooks, error: null })
     } catch (e) {
       this.set({ error: `Can't reach the runbook server: ${(e as Error).message}` })
     }

@@ -21,14 +21,15 @@ async function openWithErrorLog(page: Page, path: string): Promise<string[]> {
   return errors
 }
 
-test('Given the fixture folder When opening the root Then it lists every runbook by status under the folder path, without errors', async ({
+test('Given the fixture folder inside home When opening the root Then it lists every runbook by status under the folder path with home as ~, without errors', async ({
   page,
 }) => {
   // When
   const errors = await openWithErrorLog(page, '/#/')
 
   // Then
-  await expect(page.locator('.fp')).toHaveText(folder)
+  await expect(page.locator('.fp')).toHaveText('~/runbooks')
+  await expect(page.locator('.fp')).toHaveAttribute('title', folder)
   await expect(page.locator('.rh')).toHaveText(['In progress 2', 'Not started 1'])
   await expect(page.locator('.rg').first().locator('.rn b')).toHaveText(['Authentication', 'React repo setup'])
   await expect(page.locator('.rr').nth(0).locator('.rn > span')).toHaveText('Inside React repo setup · step 4.2')
@@ -151,6 +152,21 @@ test('Given a parent runbook When finishing its nested runbook and going back Th
   await expect(page).toHaveURL(/#\/react-repo-setup\.json\/4\.2$/)
   await expect(page.locator('#k4\\.2')).toBeChecked()
   expect(onDisk('react-repo-setup.json').done).not.toContain('4.2')
+})
+
+test('Given a nested runbook When it renders Then its breadcrumb links share the blue of the root row icon', async ({ page }) => {
+  // Given
+  await page.goto('/#/')
+  const iconColor = await page.locator('.rr .rt').first().evaluate((el) => getComputedStyle(el).color)
+
+  // When
+  await page.goto('/#/authentication.json')
+  const links = page.locator('.crumb a')
+  await expect(links).toHaveCount(2)
+
+  // Then
+  for (const link of await links.all()) await expect(link).toHaveCSS('color', iconColor)
+  await expect(page.locator('.crumb .cur')).not.toHaveCSS('color', iconColor)
 })
 
 test('Given a runbook at 390px When it renders Then nothing scrolls sideways', async ({ page }) => {

@@ -21,7 +21,7 @@ beforeEach(async () => {
   mkdirSync(join(appDir, 'assets'), { recursive: true })
   writeFileSync(join(appDir, 'index.html'), '<!doctype html><title>Runbooks</title>')
   writeFileSync(join(appDir, 'assets', 'app.js'), 'console.log(1)')
-  server = await startServer({ dir, appDir, port: 0 })
+  server = await startServer({ dir, appDir, home: root, port: 0 })
 })
 
 afterEach(async () => {
@@ -30,6 +30,14 @@ afterEach(async () => {
 })
 
 const api = (path: string, init?: RequestInit) => fetch(server.url + path, init)
+
+async function labelFrom(other: RunningServer): Promise<string> {
+  try {
+    return ((await (await fetch(other.url + '/api/runbooks')).json()) as { label: string }).label
+  } finally {
+    await other.close()
+  }
+}
 
 describe('runbooks API', () => {
   test('Given a folder with runbooks and other files When listing Then it returns every runbook and the folder path', async () => {
@@ -52,6 +60,48 @@ describe('runbooks API', () => {
       'react-repo-setup.json',
     ])
     expect(body.runbooks['authentication.json'].title).toBe('Authentication')
+  })
+
+  test('Given a folder inside home When listing Then the label writes home as ~', async () => {
+    // When
+    const body = (await (await api('/api/runbooks')).json()) as { folder: string; label: string }
+
+    // Then
+    expect(body.label).toBe('~/runbooks')
+    expect(body.folder).toBe(dir)
+  })
+
+  test('Given home is the folder itself When listing Then the label is ~', async () => {
+    // Given
+    const other = await startServer({ dir, appDir, home: dir, port: 0 })
+
+    // When
+    const label = await labelFrom(other)
+
+    // Then
+    expect(label).toBe('~')
+  })
+
+  test('Given a folder outside home When listing Then the label is the full path', async () => {
+    // Given
+    const other = await startServer({ dir, appDir, home: join(dir, 'elsewhere'), port: 0 })
+
+    // When
+    const label = await labelFrom(other)
+
+    // Then
+    expect(label).toBe(dir)
+  })
+
+  test('Given home is a sibling whose name is a prefix of the folder When listing Then the label is the full path', async () => {
+    // Given
+    const other = await startServer({ dir, appDir, home: join(dir, '..', 'run'), port: 0 })
+
+    // When
+    const label = await labelFrom(other)
+
+    // Then
+    expect(label).toBe(dir)
   })
 
   test('Given a runbook file When reading it Then it returns its content', async () => {

@@ -12,6 +12,8 @@ export interface ServerOptions {
   dir: string
   // Folder of the built app (`dist/`).
   appDir: string
+  // Absolute path of the user's home folder, written as `~` in the folder's label.
+  home: string
   // 0 picks a free port, for tests.
   port: number
 }
@@ -44,14 +46,16 @@ const TYPES: Record<string, string> = {
 
 /**
  * Serves the app and its runbooks folder on 127.0.0.1:
- * - `GET /api/runbooks` returns `{folder, runbooks}`: the folder's absolute path and every runbook by file name.
+ * - `GET /api/runbooks` returns `{folder, label, runbooks}`: the folder's absolute path, that path with a leading home
+ *   folder written as `~`, and every runbook by file name.
  * - `GET /api/runbooks/<file>` returns one runbook; `PUT` replaces an existing one with the JSON body.
  * - `GET /api/events` is a server-sent event stream with one `change` event, `{"file": ...}`, per file changed.
  * - Any other path is a file of the built app, `/` being `index.html`.
  * Rejects with PortInUseError when the port is taken; it never moves to another port.
  */
-export async function startServer({ dir, appDir, port }: ServerOptions): Promise<RunningServer> {
+export async function startServer({ dir, appDir, home, port }: ServerOptions): Promise<RunningServer> {
   const folder = new RunbookFolder(dir)
+  const label = homeAsTilde(folder.path, home)
   const streams = new Set<ServerResponse>()
   const watcher = folder.watch((file) => {
     for (const res of streams) res.write(`event: change\ndata: ${JSON.stringify({ file })}\n\n`)
@@ -69,7 +73,7 @@ export async function startServer({ dir, appDir, port }: ServerOptions): Promise
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/api/events') return openStream(res)
     if (url.pathname === '/api/runbooks' && req.method === 'GET') {
-      return sendJson(res, { folder: folder.path, runbooks: await folder.list() })
+      return sendJson(res, { folder: folder.path, label, runbooks: await folder.list() })
     }
     if (url.pathname.startsWith('/api/runbooks/')) return runbook(decodePath(url.pathname.slice(14)), req, res)
     if (url.pathname.startsWith('/api/')) return send(res, 404, 'Not found')
@@ -142,6 +146,11 @@ function send(res: ServerResponse, status: number, text: string) {
 function sendJson(res: ServerResponse, data: unknown) {
   res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(data))
+}
+
+function homeAsTilde(path: string, home: string): string {
+  if (path === home) return '~'
+  return path.startsWith(home + sep) ? '~' + path.slice(home.length) : path
 }
 
 // A malformed escape yields '', which no runbook is named.

@@ -1,4 +1,5 @@
 import { statSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { DEFAULT_PORT, PortInUseError, startServer } from './server.ts'
 
@@ -17,7 +18,7 @@ const port = process.env.PORT ? Number(process.env.PORT) : DEFAULT_PORT
 if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`PORT is not a port number: ${process.env.PORT}`)
 
 try {
-  const server = await startServer({ dir, appDir: join(import.meta.dirname, '..', 'dist'), port })
+  const server = await startServer({ dir, appDir: join(import.meta.dirname, '..', 'dist'), home: homedir(), port })
   console.log(`Runbooks from ${dir} at ${server.url.replace('127.0.0.1', 'localhost')}`)
   const stop = () => server.close().then(() => process.exit(0))
   process.on('SIGINT', stop)

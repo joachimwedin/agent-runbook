@@ -6,8 +6,8 @@
 import { spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
+import { join, sep } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const REPO = join(import.meta.dirname, '..', '..')
@@ -64,7 +64,10 @@ const groups = await pg.$$eval('.rh', hs => hs.map(h => +h.querySelector('b').te
 const foldCount = await pg.$eval('.fold .ok', e => +e.textContent).catch(() => 0)
 ok('root lists every runbook in groups', groups.reduce((a, b) => a + b, 0) + foldCount === names.length && foldCount === fin,
   JSON.stringify({ groups, foldCount, files: names.length, finished: fin }))
-ok('root shows the folder path', (await pg.textContent('.fp')).trim() === copy, await pg.textContent('.fp'))
+const home = homedir()
+const label = copy.startsWith(home + sep) ? '~' + copy.slice(home.length) : copy
+const fp = { text: (await pg.textContent('.fp')).trim(), title: await pg.getAttribute('.fp', 'title') }
+ok('root shows the folder path', fp.text === label && fp.title === copy, JSON.stringify(fp))
 await pg.keyboard.press('/')
 ok('/ focuses search', await pg.evaluate(() => document.activeElement.id === 'q'), 'focus elsewhere')
 const word = rb.title.split(' ')[0]

@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
 import { AgentIcon, ChevronIcon, FolderIcon, HumanIcon, RunbookIcon, SearchIcon } from './icons.tsx'
+import type { Folder } from './store.ts'
 import { countSteps, openedAgo, parentOf, statusOf, type Runbooks, type Stats, type Status } from './model.ts'
 
 interface Props {
-  folder: string
+  folder: Folder
   runbooks: Runbooks
   query: string
   onQuery(query: string): void
@@ -54,9 +55,9 @@ export function RootPage({ folder, runbooks, query, onQuery, showDone, onShowDon
         <div className="th">
           <h1>Runbooks</h1>
           <span className="fw">
-            <span className="fp" title={folder}>
+            <span className="fp" title={folder.path}>
               <FolderIcon />
-              {folder}
+              {folder.label}
             </span>
           </span>
         </div>

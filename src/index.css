@@ -30,7 +30,7 @@ h1{font:600 var(--h1)/1.08 var(--m);margin:0;color:var(--ink)}
 
 /* Breadcrumb above a runbook title */
 .crumb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px;font-size:14.5px;color:var(--mute)}
-.crumb a{color:var(--mute);text-decoration:none}.crumb a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.crumb a{color:var(--acc);text-decoration:none}.crumb a:hover{text-decoration:underline;text-underline-offset:3px}
 .crumb .cur{color:var(--ink)}
 
 /* Root title row: "Runbooks", then the folder path on the same line.

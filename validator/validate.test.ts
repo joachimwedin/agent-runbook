@@ -58,6 +58,18 @@ describe('accepts', () => {
     expect(result.problems).toEqual([])
   })
 
+  test('Given an https link in Do and a URL inside backticks When checked Then it has no problems or warnings', () => {
+    // Given
+    const books = withStep({ do: 'Create the repo on [GitHub](https://github.com/new); the API is at `https://api.github.com`.' })
+
+    // When
+    const result = checkRunbooks(books)
+
+    // Then
+    expect(result.problems).toEqual([])
+    expect(result.warnings.filter((w) => w.includes('step 1.1'))).toEqual([])
+  })
+
   test('Given a command list When checked Then it has no problems', () => {
     // Given
     const books = withStep({ c: ['cd app', 'pnpm install'] })
@@ -268,6 +280,50 @@ describe('rejects', () => {
     )
   })
 
+  test('Given a mailto link in Expect When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ ex: 'A reply from [support](mailto:help@example.com).' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: step 1.1 ex: the link to mailto:help@example.com is not http or https; it shows as plain text',
+    )
+  })
+
+  test('Given a link in a step title When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ t: 'Open [GitHub](https://github.com/new)' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain('react-repo-setup.json: step 1.1 t: links show as-is here; write plain text')
+  })
+
+  test('Given a link in a section name and summary When checked Then both are rejected', () => {
+    // Given
+    const books = samples()
+    Object.assign(books['react-repo-setup.json'].sections[0], {
+      n: '[Tools](https://nodejs.org)',
+      s: 'Node from [nodejs.org](https://nodejs.org).',
+    })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toEqual(
+      expect.arrayContaining([
+        'react-repo-setup.json: section 1 ([Tools](https://nodejs.org)) n: links show as-is here; write plain text',
+        'react-repo-setup.json: section 1 ([Tools](https://nodejs.org)) s: links show as-is here; write plain text',
+      ]),
+    )
+  })
+
   test('Given an unknown step key When checked Then it is rejected', () => {
     // Given
     const books = withStep({ id: '1.1' })
@@ -467,6 +523,17 @@ describe('warns', () => {
     expect(warnings).toContain(
       'react-repo-setup.json: step 1.1 do: an odd number of backticks; one will show as a stray `',
     )
+  })
+
+  test('Given a bare URL in If not When checked Then it warns to write it as a link', () => {
+    // Given
+    const books = withStep({ no: 'Ask support at https://support.anthropic.com.' })
+
+    // When
+    const warnings = warningsOf(books)
+
+    // Then
+    expect(warnings).toContain('react-repo-setup.json: step 1.1 no: a bare URL; write it as [text](url)')
   })
 
   test('Given a file name that is not kebab case When checked Then it warns and has no problems', () => {

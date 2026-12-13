@@ -345,8 +345,26 @@ function CommandBox({ commands }: { commands: string[] }) {
   )
 }
 
-// Backticks render as code chips and **text** as bold; everything else is plain text.
+const CODE_OR_LINK = /(`[^`]+`|\[[^\]]+\]\([^)\s]+\))/
+const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
+
+// Backticks render as code chips, **text** as bold and [text](url) as a link; everything else is plain text.
 function Rich({ text }: { text: string }) {
+  return text.split(CODE_OR_LINK).map((part, i) => {
+    const link = part.match(LINK)
+    // Only http(s) becomes a link, so a javascript: URL in a runbook file can never run.
+    if (link && /^https?:\/\/./i.test(link[2])) {
+      return (
+        <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer">
+          <Inline text={link[1]} />
+        </a>
+      )
+    }
+    return <Inline key={i} text={part} />
+  })
+}
+
+function Inline({ text }: { text: string }) {
   const parts: ReactNode[] = []
   text.split(/(`[^`]+`)/).forEach((part, i) => {
     if (/^`[^`]+`$/.test(part)) parts.push(<code key={i}>{part.slice(1, -1)}</code>)

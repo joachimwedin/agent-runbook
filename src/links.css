@@ -1,0 +1,2 @@
+/* Links in step text, styled like the reference's breadcrumb links. Kept apart so index.css stays the reference stylesheet. */
+.sx p a{color:var(--acc);text-decoration:none}.sx p a:hover{text-decoration:underline;text-underline-offset:3px}

@@ -241,3 +241,87 @@ test('Given a runbook page When following the breadcrumb to all runbooks Then th
   await expect(page).toHaveURL(/#\/$/)
   await expect(page).toHaveTitle('Runbooks')
 })
+
+function writeLinkRunbook() {
+  const runbook = onDisk('mobile-app-release.json')
+  Object.assign(runbook.sections[0].steps[0], {
+    do: 'Create the repo on [GitHub `new`](https://github.com/new) and read [the **docs**](http://example.com/docs).',
+    ex: 'Nothing happens at [bad](javascript:alert(1)).',
+  })
+  writeFileSync(join(folder, 'links.json'), JSON.stringify({ ...runbook, title: 'Links' }))
+}
+
+test('Given a step with Markdown links When opening it Then http(s) links open in a new tab and keep their inline formatting', async ({
+  page,
+}) => {
+  // Given
+  writeLinkRunbook()
+  await page.goto('/#/links.json')
+
+  // When
+  await page.locator('#c1\\.1 .ttl').click()
+
+  // Then
+  const links = page.locator('#c1\\.1 .do p a')
+  await expect(links).toHaveCount(2)
+  await expect(links.nth(0)).toHaveAttribute('href', 'https://github.com/new')
+  await expect(links.nth(0)).toHaveAttribute('target', '_blank')
+  await expect(links.nth(0)).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(links.nth(0).locator('code')).toHaveText('new')
+  await expect(links.nth(1)).toHaveAttribute('href', 'http://example.com/docs')
+  await expect(links.nth(1).locator('b')).toHaveText('docs')
+})
+
+test('Given a step link When it renders Then it has the accent colour of the breadcrumb links and underlines on hover', async ({
+  page,
+}) => {
+  // Given
+  writeLinkRunbook()
+  await page.goto('/#/links.json')
+  const accent = await page.locator('.crumb a').first().evaluate((el) => getComputedStyle(el).color)
+  await page.locator('#c1\\.1 .ttl').click()
+  const link = page.locator('#c1\\.1 .do p a').first()
+  await expect(link).toHaveCSS('text-decoration-line', 'none')
+
+  // When
+  await link.hover()
+
+  // Then
+  await expect(link).toHaveCSS('color', accent)
+  await expect(link).toHaveCSS('text-decoration-line', 'underline')
+})
+
+test('Given a Markdown link to a javascript: URL When opening the step Then it shows as plain text, not a link', async ({
+  page,
+}) => {
+  // Given
+  writeLinkRunbook()
+  await page.goto('/#/links.json')
+
+  // When
+  await page.locator('#c1\\.1 .ttl').click()
+
+  // Then
+  await expect(page.locator('#c1\\.1 .ex p')).toHaveText('Nothing happens at [bad](javascript:alert(1)).')
+  await expect(page.locator('#c1\\.1 .ex p a')).toHaveCount(0)
+})
+
+test('Given an open step When clicking a link in it Then the link opens in a new tab and the step stays open', async ({
+  page,
+  context,
+}) => {
+  // Given
+  await context.route('https://github.com/**', (route) => route.fulfill({ body: 'stub' }))
+  writeLinkRunbook()
+  await page.goto('/#/links.json')
+  await page.locator('#c1\\.1 .ttl').click()
+  await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
+
+  // When
+  const popup = page.waitForEvent('popup')
+  await page.locator('#c1\\.1 .do p a').first().click()
+
+  // Then
+  expect((await popup).url()).toBe('https://github.com/new')
+  await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
+})

@@ -9,11 +9,14 @@ export interface CheckResult {
 const validateSchema = new Ajv({ allErrors: true, discriminator: true, verbose: true }).compile(schema)
 
 const ROLES = ['agent', 'human', 'runbook']
-const TEXT_KEYS = { work: ['t', 'do', 'ex', 'no'], runbook: ['t', 'do', 'rb'] }
+const RICH_KEYS = { work: ['do', 'ex', 'no'], runbook: ['do'] }
 const HTML_TAG = /<\/?(a|b|i|u|em|strong|code|br|p|div|span|ul|ol|li|pre|h[1-6]|img|table|script|style)\b[^>]*>/i
 const NUMBERED = /^\s*(step\s+)?\d+(\.\d+)*[.):]?\s/i
 const VAGUE_EXPECT = /\bit works\b/i
 const VAGUE_FIX = /^\s*try again\.?\s*$/i
+const CODE = /`[^`]*`/g
+const LINK = /\[[^\]]+\]\(([^)\s]+)\)/g
+const BARE_URL = /\bhttps?:\/\//i
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/
 
 type Json = Record<string, unknown>
@@ -45,8 +48,8 @@ function checkRunbook(data: unknown): CheckResult {
     return result
   }
   if (!validateSchema(data)) result.problems.push(...unique(validateSchema.errors!.map((e) => describe(e, data))))
-  checkText(data.title, 'title', result)
-  checkText(data.summary, 'summary', result)
+  checkPlainText(data.title, 'title', result)
+  checkPlainText(data.summary, 'summary', result)
   if (list(data.sections).length === 0) return result
   list(data.sections).forEach((section, i) => checkSection(section, i, result))
   checkDone(data, result)
@@ -60,8 +63,8 @@ function checkSection(section: unknown, i: number, result: CheckResult) {
     if (NUMBERED.test(section.n)) result.problems.push(`${where}: the name starts with a number; numbers are generated`)
     if (section.n.trim().split(/\s+/).length > 3) result.warnings.push(`${where}: the name has more than 3 words`)
   }
-  checkText(section.n, `${where} n`, result)
-  checkText(section.s, `${where} s`, result)
+  checkPlainText(section.n, `${where} n`, result)
+  checkPlainText(section.s, `${where} s`, result)
   if (isText(section.s)) {
     if (section.s.includes('`')) {
       result.problems.push(`${where} s: backticks show as-is in the index; write plain text`)
@@ -75,8 +78,10 @@ function checkSection(section: unknown, i: number, result: CheckResult) {
 
 function checkStep(step: unknown, where: string, result: CheckResult) {
   if (!isObject(step) || !ROLES.includes(step.w as string)) return
-  const keys = step.w === 'runbook' ? TEXT_KEYS.runbook : TEXT_KEYS.work
-  for (const key of keys) checkText(step[key], `${where} ${key}`, result)
+  checkPlainText(step.t, `${where} t`, result)
+  const richKeys = step.w === 'runbook' ? RICH_KEYS.runbook : RICH_KEYS.work
+  for (const key of richKeys) checkRichText(step[key], `${where} ${key}`, result)
+  if (step.w === 'runbook') checkText(step.rb, `${where} rb`, result)
   if (isText(step.t)) {
     if (NUMBERED.test(step.t)) result.problems.push(`${where}: the title starts with a number; ids are generated`)
     if (step.t.length > 50) result.warnings.push(`${where}: the title is ${step.t.length} characters; aim for under 50`)
@@ -94,12 +99,33 @@ function checkStep(step: unknown, where: string, result: CheckResult) {
 
 function checkText(value: unknown, where: string, result: CheckResult) {
   if (!isText(value)) return
-  if (HTML_TAG.test(value.replace(/`[^`]*`/g, ''))) {
+  if (HTML_TAG.test(value.replace(CODE, ''))) {
     result.problems.push(`${where}: contains HTML; use backticks for code and plain text otherwise`)
   }
   if ((value.match(/`/g) ?? []).length % 2) {
     result.warnings.push(`${where}: an odd number of backticks; one will show as a stray \``)
   }
+}
+
+// Title, summary, section names and summaries and step titles show as written, links included.
+function checkPlainText(value: unknown, where: string, result: CheckResult) {
+  checkText(value, where, result)
+  if (isText(value) && value.replace(CODE, '').match(LINK)) {
+    result.problems.push(`${where}: links show as-is here; write plain text`)
+  }
+}
+
+// The app makes a link only of an http or https URL, so anything else would reach the reader as Markdown.
+function checkRichText(value: unknown, where: string, result: CheckResult) {
+  checkText(value, where, result)
+  if (!isText(value)) return
+  const prose = value.replace(CODE, '')
+  for (const [, url] of prose.matchAll(LINK)) {
+    if (!/^https?:\/\/./i.test(url)) {
+      result.problems.push(`${where}: the link to ${url} is not http or https; it shows as plain text`)
+    }
+  }
+  if (BARE_URL.test(prose.replace(LINK, ''))) result.warnings.push(`${where}: a bare URL; write it as [text](url)`)
 }
 
 function checkDone(data: Json, result: CheckResult) {

@@ -36,7 +36,7 @@ One JSON object per file. Never write ids, numbers or HTML: the app numbers sect
 | `done` | array of strings | Ids of finished steps. Write `[]`; the app fills it. |
 | `opened` | ISO date or null | When the runbook was last opened. Write `null`; the app sets it. |
 
-Text in backticks shows as inline code and `**bold**` shows bold. Steps start closed, showing only their title; a finished section stays open with its heading marked Complete.
+Text in backticks shows as inline code, `**bold**` shows bold and `[text](url)` shows as a link that opens in a new tab, in `do`, `ex` and `no` only; the URL must start with `https://` or `http://`. Steps start closed, showing only their title; a finished section stays open with its heading marked Complete.
 
 ```json
 {"title": "React repo setup",
@@ -76,6 +76,7 @@ In the hand-over, name candidates the user may want nested: a run of steps the p
 - Checks are agent steps: an agent opens pages with a browser tool, compares screenshots and reads dashboards through their APIs.
 - Keep each human step as small as possible: split the part only a person can do from the rest, and give the rest to an agent.
 - Do: one or two sentences, with files and settings in backticks.
+- When a step mentions another service, or a specific part of one (a settings page, a dashboard, a docs page, a sign-up form), link to it with the most specific stable URL: `[create the repo](https://github.com/new)`. Use the service's own URL, never a guessed deep link; if unsure of the exact page, link the closest page you're sure of.
 - Commands: exact, copy-pasteable, in run order, one per array entry. When the plan gives no value, use an obvious placeholder like `<repo-name>` and say so in Do. Leave `c` out when nothing runs.
 - Expect: something the person can observe: output text, a file, a green check, a page that loads.
 - If not: the single most likely failure and its fix, or who to ask.

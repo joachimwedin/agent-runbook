@@ -183,3 +183,61 @@ test('Given a runbook at 390px When it renders Then nothing scrolls sideways', a
   )
   expect(overflow).toBe(false)
 })
+
+test('Given the app When opening it Then it links an SVG tab icon that the server serves as SVG', async ({
+  page,
+  request,
+}) => {
+  // Given
+  await page.goto('/#/')
+
+  // When
+  const icon = page.locator('head link[rel="icon"]')
+  const href = await icon.getAttribute('href')
+  const res = await request.get(new URL(href ?? '', page.url()).href)
+
+  // Then
+  await expect(icon).toHaveAttribute('type', 'image/svg+xml')
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toBe('image/svg+xml')
+  expect(await res.text()).toContain('<svg')
+})
+
+test('Given the root page When it renders Then the tab title is Runbooks', async ({ page }) => {
+  // When
+  await page.goto('/#/')
+
+  // Then
+  await expect(page).toHaveTitle('Runbooks')
+})
+
+test('Given a runbook When opening it Then the tab title is its title', async ({ page }) => {
+  // When
+  await page.goto('/#/react-repo-setup.json')
+
+  // Then
+  await expect(page).toHaveTitle('React repo setup')
+})
+
+test('Given a nested runbook When opening it Then the tab title is its own title, not its parent’s', async ({ page }) => {
+  // When
+  await page.goto('/#/authentication.json')
+
+  // Then
+  await expect(page).toHaveTitle('Authentication')
+})
+
+test('Given a runbook page When following the breadcrumb to all runbooks Then the tab title is Runbooks again', async ({
+  page,
+}) => {
+  // Given
+  await page.goto('/#/authentication.json')
+  await expect(page).toHaveTitle('Authentication')
+
+  // When
+  await page.locator('.crumb a').first().click()
+
+  // Then
+  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveTitle('Runbooks')
+})

@@ -41,14 +41,14 @@ const url = await new Promise(resolve => {
   server.stdout.on('data', d => { out += d; const m = out.match(/at (http:\/\/\S+)/); if (m) resolve(m[1] + '/') })
   server.on('exit', () => resolve(null))
 })
+process.on('exit', () => { server.kill(); rmSync(join(copy, '..'), { recursive: true, force: true }) })
 if (!url) { console.error('the server did not start'); process.exit(2) }
 
 const results = []
 const ok = (name, pass, detail) => { const r = pass ? `PASS ${name}` : `FAIL ${name}  -> ${detail}`; results.push(r); console.log(r) }
 const skip = (name, why) => { const r = `SKIP ${name}  (${why})`; results.push(r); console.log(r) }
-const stop = code => { server.kill(); rmSync(join(copy, '..'), { recursive: true, force: true }); process.exit(code) }
 
-const browser = await chromium.launch().catch(e => { console.error(String(e)); stop(2) })
+const browser = await chromium.launch().catch(e => { console.error(String(e)); process.exit(2) })
 const pg = await browser.newPage({ viewport: { width: 1280, height: 900 } })
 pg.setDefaultTimeout(10000)
 const errors = []
@@ -117,6 +117,9 @@ const nest = ids(rb).find(s => s.w === 'runbook')
 if (!nest) skip('nested runbook', 'no runbook step in the folder')
 else {
   const sel = `#c${nest.id.replace('.', '\\.')}`
+  // Cards start closed; the header opens one, except on its checkbox, which on a runbook step opens the runbook.
+  await pg.click(`${sel} .ttl`)
+  await pg.waitForSelector(`${sel} .rbo`, { state: 'visible' })
   await pg.click(`${sel} .rbo`)
   await pg.waitForSelector('.crumb a:nth-of-type(2)')
   const child = files[nest.rb]
@@ -138,7 +141,9 @@ ok('progress survives a reload', (await pg.textContent('#cnt')) === before, `${a
 
 // Narrow screen
 await pg.setViewportSize({ width: 390, height: 844 })
+for (const t of await pg.$$('.cd .ttl')) await t.click()
 await settle()
+ok('every card opens', await pg.$$eval('.cd .bd', bs => bs.every(b => b.offsetHeight > 0)), 'a card body is still hidden')
 const overflow = await pg.evaluate(() => {
   const wide = document.documentElement.scrollWidth > document.documentElement.clientWidth
   const culprits = [...document.querySelectorAll('body *')]
@@ -150,4 +155,4 @@ ok('nothing scrolls sideways at 390px', !overflow.wide && overflow.culprits.leng
 ok('no console errors', errors.length === 0, errors.join(' | '))
 
 await browser.close()
-stop(results.some(r => r.startsWith('FAIL')) ? 1 : 0)
+process.exit(results.some(r => r.startsWith('FAIL')) ? 1 : 0)

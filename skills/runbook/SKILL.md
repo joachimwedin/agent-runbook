@@ -5,7 +5,7 @@ description: Turn a plan into a runbook — a JSON checklist of numbered section
 
 Turn a plan into a runbook: one JSON file where every step is a card a person can tick off, marked as done by a Human or an Agent. Runbooks live together in one folder; the runbook app, an always-on local server at `http://localhost:2665`, lists them, saves every tick back to the files and shows new runbooks without a reload. The design is finished; you write only the content.
 
-The folder is the one in the `RUNBOOKS_DIR` environment variable when it is set, otherwise the one the user's instructions (`CLAUDE.md`) name; if neither names one, ask the user.
+The folder is the one the user's instructions name for runbooks. If they name none, ask the user for the folder's path before writing anything.
 
 1. **Read the plan.** Use the path the user gave. Read all of it: phases, steps, commands, decisions and open questions.
 2. **Write the runbook file.** Write the plan's steps in the format below, following every writing rule. Save it in the folder as the title in kebab case plus `.json`, e.g. `react-repo-setup.json`. When that file already exists, it may hold someone's progress: ask the user before replacing it.

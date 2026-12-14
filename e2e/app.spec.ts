@@ -25,7 +25,7 @@ test('Given the fixture folder inside home When opening the root Then it lists e
   page,
 }) => {
   // When
-  const errors = await openWithErrorLog(page, '/#/')
+  const errors = await openWithErrorLog(page, '/')
 
   // Then
   await expect(page.locator('.fp')).toHaveText('~/runbooks')
@@ -41,7 +41,7 @@ test('Given the root page When pressing / and typing Then the list filters by ti
   page,
 }) => {
   // Given
-  await page.goto('/#/')
+  await page.goto('/')
   await expect(page.locator('.rr').first()).toBeVisible()
 
   // When
@@ -58,7 +58,7 @@ test('Given a runbook When ticking a step Then the file on disk holds the step i
   page,
 }) => {
   // Given
-  await page.goto('/#/mobile-app-release.json')
+  await page.goto('/mobile-app-release')
   await expect(page.locator('#cnt')).toHaveText('0 of 3 steps')
 
   // When
@@ -73,7 +73,7 @@ test('Given a runbook with finished and unfinished steps When opening it Then ev
   page,
 }) => {
   // When
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
 
   // Then
   await expect(page.locator('.cd')).toHaveCount(13)
@@ -82,7 +82,7 @@ test('Given a runbook with finished and unfinished steps When opening it Then ev
 
 test('Given a closed step When clicking its title Then its body opens', async ({ page }) => {
   // Given
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
   await expect(page.locator('#c2\\.2 .bd')).toBeHidden()
 
   // When
@@ -94,7 +94,7 @@ test('Given a closed step When clicking its title Then its body opens', async ({
 
 test('Given a runbook When ticking steps in quick succession Then the file on disk holds every tick', async ({ page }) => {
   // Given
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
   await expect(page.locator('#cnt')).toHaveText('3 of 13 steps')
 
   // When
@@ -110,7 +110,7 @@ test('Given a runbook When ticking the last open step of a section Then it reads
   page,
 }) => {
   // Given
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
 
   // When
   for (const id of ['2.2', '2.3', '2.4']) await page.locator(`#k${id.replace('.', '\\.')}`).check()
@@ -125,7 +125,7 @@ test('Given the root page is open When an agent writes a new runbook into the fo
   page,
 }) => {
   // Given
-  await page.goto('/#/')
+  await page.goto('/')
   await expect(page.locator('.rr')).toHaveCount(3)
 
   // When
@@ -140,7 +140,7 @@ test('Given a parent runbook When finishing its nested runbook and going back Th
   page,
 }) => {
   // Given
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
 
   // When
   await page.locator('#k4\\.2').click()
@@ -149,18 +149,18 @@ test('Given a parent runbook When finishing its nested runbook and going back Th
   await page.locator('.crumb a').nth(1).click()
 
   // Then
-  await expect(page).toHaveURL(/#\/react-repo-setup\.json\/4\.2$/)
+  await expect(page).toHaveURL(/\/react-repo-setup\/4\.2$/)
   await expect(page.locator('#k4\\.2')).toBeChecked()
   expect(onDisk('react-repo-setup.json').done).not.toContain('4.2')
 })
 
 test('Given a nested runbook When it renders Then its breadcrumb links share the blue of the root row icon', async ({ page }) => {
   // Given
-  await page.goto('/#/')
+  await page.goto('/')
   const iconColor = await page.locator('.rr .rt').first().evaluate((el) => getComputedStyle(el).color)
 
   // When
-  await page.goto('/#/authentication.json')
+  await page.goto('/authentication')
   const links = page.locator('.crumb a')
   await expect(links).toHaveCount(2)
 
@@ -174,7 +174,7 @@ test('Given a runbook at 390px When it renders Then nothing scrolls sideways', a
   await page.setViewportSize({ width: 390, height: 844 })
 
   // When
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
   await expect(page.locator('#ix .xr').first()).toBeVisible()
 
   // Then
@@ -189,7 +189,7 @@ test('Given the app When opening it Then it links an SVG tab icon that the serve
   request,
 }) => {
   // Given
-  await page.goto('/#/')
+  await page.goto('/')
 
   // When
   const icon = page.locator('head link[rel="icon"]')
@@ -205,7 +205,7 @@ test('Given the app When opening it Then it links an SVG tab icon that the serve
 
 test('Given the root page When it renders Then the tab title is Runbooks', async ({ page }) => {
   // When
-  await page.goto('/#/')
+  await page.goto('/')
 
   // Then
   await expect(page).toHaveTitle('Runbooks')
@@ -213,7 +213,7 @@ test('Given the root page When it renders Then the tab title is Runbooks', async
 
 test('Given a runbook When opening it Then the tab title is its title', async ({ page }) => {
   // When
-  await page.goto('/#/react-repo-setup.json')
+  await page.goto('/react-repo-setup')
 
   // Then
   await expect(page).toHaveTitle('React repo setup')
@@ -221,7 +221,7 @@ test('Given a runbook When opening it Then the tab title is its title', async ({
 
 test('Given a nested runbook When opening it Then the tab title is its own title, not its parent’s', async ({ page }) => {
   // When
-  await page.goto('/#/authentication.json')
+  await page.goto('/authentication')
 
   // Then
   await expect(page).toHaveTitle('Authentication')
@@ -231,14 +231,14 @@ test('Given a runbook page When following the breadcrumb to all runbooks Then th
   page,
 }) => {
   // Given
-  await page.goto('/#/authentication.json')
+  await page.goto('/authentication')
   await expect(page).toHaveTitle('Authentication')
 
   // When
   await page.locator('.crumb a').first().click()
 
   // Then
-  await expect(page).toHaveURL(/#\/$/)
+  await expect(page).toHaveURL(/:2665\/$/)
   await expect(page).toHaveTitle('Runbooks')
 })
 
@@ -256,7 +256,7 @@ test('Given a step with Markdown links When opening it Then http(s) links open i
 }) => {
   // Given
   writeLinkRunbook()
-  await page.goto('/#/links.json')
+  await page.goto('/links')
 
   // When
   await page.locator('#c1\\.1 .ttl').click()
@@ -277,7 +277,7 @@ test('Given a step link When it renders Then it has the accent colour of the bre
 }) => {
   // Given
   writeLinkRunbook()
-  await page.goto('/#/links.json')
+  await page.goto('/links')
   const accent = await page.locator('.crumb a').first().evaluate((el) => getComputedStyle(el).color)
   await page.locator('#c1\\.1 .ttl').click()
   const link = page.locator('#c1\\.1 .do p a').first()
@@ -296,7 +296,7 @@ test('Given a Markdown link to a javascript: URL When opening the step Then it s
 }) => {
   // Given
   writeLinkRunbook()
-  await page.goto('/#/links.json')
+  await page.goto('/links')
 
   // When
   await page.locator('#c1\\.1 .ttl').click()
@@ -313,7 +313,7 @@ test('Given an open step When clicking a link in it Then the link opens in a new
   // Given
   await context.route('https://github.com/**', (route) => route.fulfill({ body: 'stub' }))
   writeLinkRunbook()
-  await page.goto('/#/links.json')
+  await page.goto('/links')
   await page.locator('#c1\\.1 .ttl').click()
   await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
 
@@ -323,5 +323,174 @@ test('Given an open step When clicking a link in it Then the link opens in a new
 
   // Then
   expect((await popup).url()).toBe('https://github.com/new')
+  await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
+})
+
+test('Given the root page When clicking a runbook row Then the runbook opens at its path without reloading the page', async ({
+  page,
+}) => {
+  // Given
+  await page.goto('/')
+  const row = page.locator('.rr', { hasText: 'Database migration' })
+  await page.locator('.fold').click()
+  await expect(row).toHaveAttribute('href', '/database-migration')
+  await page.evaluate(() => ((window as unknown as { loadedOnce: boolean }).loadedOnce = true))
+
+  // When
+  await row.click()
+
+  // Then
+  await expect(page).toHaveURL(/:2665\/database-migration$/)
+  await expect(page.locator('h1')).toHaveText('Database migration')
+  expect(await page.evaluate(() => (window as unknown as { loadedOnce?: boolean }).loadedOnce)).toBe(true)
+})
+
+test('Given a runbook opened from the root page When going back Then the root page shows again', async ({ page }) => {
+  // Given
+  await page.goto('/')
+  await page.locator('.rr .rn b', { hasText: /^React repo setup$/ }).click()
+  await expect(page.locator('h1')).toHaveText('React repo setup')
+
+  // When
+  await page.goBack()
+
+  // Then
+  await expect(page).toHaveURL(/:2665\/$/)
+  await expect(page.locator('h1')).toHaveText('Runbooks')
+})
+
+test('Given the path of a step When opening it Then the step is in view and glows', async ({ page }) => {
+  // When
+  await page.goto('/react-repo-setup/3.3')
+
+  // Then
+  await expect(page.locator('#c3\\.3')).toHaveClass(/\bflash\b/)
+  await expect(page.locator('#c3\\.3')).toBeInViewport()
+})
+
+test('Given an old hash link to a step When opening it Then the address becomes the step path and the step glows', async ({
+  page,
+}) => {
+  // When
+  await page.goto('/#/react-repo-setup.json/3.3')
+
+  // Then
+  await expect(page).toHaveURL(/:2665\/react-repo-setup\/3\.3$/)
+  await expect(page.locator('#c3\\.3')).toHaveClass(/\bflash\b/)
+})
+
+test('Given an old hash link to a runbook When opening it Then the address becomes the runbook path', async ({ page }) => {
+  // When
+  await page.goto('/#/authentication.json')
+
+  // Then
+  await expect(page).toHaveURL(/:2665\/authentication$/)
+  await expect(page.locator('h1')).toHaveText('Authentication')
+})
+
+test('Given a nested runbook When it renders Then its breadcrumb links point at the root and the parent step', async ({
+  page,
+}) => {
+  // When
+  await page.goto('/authentication')
+
+  // Then
+  await expect(page.locator('.crumb a')).toHaveCount(2)
+  await expect(page.locator('.crumb a').nth(0)).toHaveAttribute('href', '/')
+  await expect(page.locator('.crumb a').nth(1)).toHaveAttribute('href', '/react-repo-setup/4.2')
+})
+
+test('Given a runbook step When opening it Then Open runbook links to the nested runbook path', async ({ page }) => {
+  // Given
+  await page.goto('/react-repo-setup')
+
+  // When
+  await page.locator('#c4\\.2 .ttl').click()
+
+  // Then
+  await expect(page.locator('#c4\\.2 .rbo')).toHaveAttribute('href', '/authentication')
+})
+
+function writeRunbookLinkRunbook() {
+  const runbook = onDisk('mobile-app-release.json')
+  Object.assign(runbook.sections[0].steps[0], {
+    do: 'Set up [sign-in](authentication) and check [the **routes**](react-repo-setup/3.3).',
+    ex: 'Billing is in [billing](billing-setup).',
+  })
+  writeFileSync(join(folder, 'links.json'), JSON.stringify({ ...runbook, title: 'Links' }))
+}
+
+test('Given a step with runbook links When opening it Then they link to the runbook paths in the same tab, in the accent colour', async ({
+  page,
+}) => {
+  // Given
+  writeRunbookLinkRunbook()
+  await page.goto('/links')
+  const accent = await page.locator('.crumb a').first().evaluate((el) => getComputedStyle(el).color)
+
+  // When
+  await page.locator('#c1\\.1 .ttl').click()
+
+  // Then
+  const links = page.locator('#c1\\.1 .do p a')
+  await expect(links).toHaveCount(2)
+  await expect(links.nth(0)).toHaveAttribute('href', '/authentication')
+  await expect(links.nth(0)).not.toHaveAttribute('target', /.*/)
+  await expect(links.nth(1)).toHaveAttribute('href', '/react-repo-setup/3.3')
+  await expect(links.nth(1).locator('b')).toHaveText('routes')
+  await expect(links.nth(0)).toHaveCSS('color', accent)
+})
+
+test('Given a link to a runbook that is not in the folder When opening the step Then it shows as plain text', async ({
+  page,
+}) => {
+  // Given
+  writeRunbookLinkRunbook()
+  await page.goto('/links')
+
+  // When
+  await page.locator('#c1\\.1 .ttl').click()
+
+  // Then
+  await expect(page.locator('#c1\\.1 .ex p')).toHaveText('Billing is in [billing](billing-setup).')
+  await expect(page.locator('#c1\\.1 .ex p a')).toHaveCount(0)
+})
+
+test('Given an open step When clicking a link to a step of another runbook Then that runbook opens at the glowing step', async ({
+  page,
+}) => {
+  // Given
+  writeRunbookLinkRunbook()
+  await page.goto('/links')
+  await page.locator('#c1\\.1 .ttl').click()
+
+  // When
+  await page.locator('#c1\\.1 .do p a').nth(1).click()
+
+  // Then
+  await expect(page).toHaveURL(/:2665\/react-repo-setup\/3\.3$/)
+  await expect(page.locator('h1')).toHaveText('React repo setup')
+  await expect(page.locator('#c3\\.3')).toHaveClass(/\bflash\b/)
+})
+
+test('Given an open step When ctrl-clicking a runbook link in it Then the runbook opens in a new tab and the step stays open', async ({
+  page,
+  context,
+}) => {
+  // Given
+  writeRunbookLinkRunbook()
+  await page.goto('/links')
+  await page.locator('#c1\\.1 .ttl').click()
+  await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
+
+  // When
+  const opened = context.waitForEvent('page')
+  await page.locator('#c1\\.1 .do p a').first().click({ modifiers: ['ControlOrMeta'] })
+
+  // Then
+  const tab = await opened
+  await tab.waitForLoadState()
+  expect(tab.url()).toMatch(/:2665\/authentication$/)
+  await expect(page).toHaveURL(/:2665\/links$/)
   await expect(page.locator('#c1\\.1 .bd')).toBeVisible()
 })

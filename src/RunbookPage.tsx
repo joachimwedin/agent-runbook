@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { parseRunbookLink } from '../schema/links.ts'
 import { AgentIcon, CheckIcon, CopyIcon, HumanIcon, RunbookIcon } from './icons.tsx'
+import { Link } from './Link.tsx'
 import { countSteps, isDone, parentOf, stepsOf, type NumberedStep, type Runbook, type Runbooks } from './model.ts'
+import { navigate, runbookPath } from './route.ts'
 
 interface Props {
   file: string
@@ -90,11 +93,11 @@ export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
     <>
       <header className="w top">
         <nav className="crumb" aria-label="Breadcrumb">
-          <a href="#/">All runbooks</a>
+          <Link to="/">All runbooks</Link>
           {parent ? (
             <>
               <span>›</span>
-              <a href={`#/${encodeURIComponent(parent.file)}/${parent.id}`}>{runbooks[parent.file].title}</a>
+              <Link to={runbookPath(parent.file, parent.id)}>{runbooks[parent.file].title}</Link>
               <span>›</span>
               <span className="cur">
                 {parent.id} {parent.title}
@@ -237,7 +240,7 @@ function StepCard({ s: { step, id }, runbooks, done, look, onTick, onToggle }: C
             nested
               ? (e) => {
                   e.preventDefault()
-                  location.hash = '#/' + encodeURIComponent(step.rb)
+                  navigate(runbookPath(step.rb))
                 }
               : undefined
           }
@@ -261,20 +264,20 @@ function StepCard({ s: { step, id }, runbooks, done, look, onTick, onToggle }: C
             <div className="sx do">
               <h4>Do</h4>
               <p>
-                <Rich text={step.do} />
+                <Rich text={step.do} runbooks={runbooks} />
               </p>
               {step.c !== undefined && <CommandBox commands={[step.c].flat()} />}
             </div>
             <div className="sx ex">
               <h4>Expect</h4>
               <p>
-                <Rich text={step.ex} />
+                <Rich text={step.ex} runbooks={runbooks} />
               </p>
             </div>
             <div className="sx no">
               <h4>If not</h4>
               <p>
-                <Rich text={step.no} />
+                <Rich text={step.no} runbooks={runbooks} />
               </p>
             </div>
           </>
@@ -290,7 +293,7 @@ function NestedBody({ text, file, child, runbooks }: { text: string; file: strin
     <div className="sx do">
       <h4>Do</h4>
       <p>
-        <Rich text={text} />
+        <Rich text={text} runbooks={runbooks} />
       </p>
       <div className="rbp">
         <span className="rb">
@@ -299,9 +302,9 @@ function NestedBody({ text, file, child, runbooks }: { text: string; file: strin
         <span className="n">
           {st.done} of {st.total} steps
         </span>
-        <a className="rbo" href={`#/${encodeURIComponent(file)}`}>
+        <Link className="rbo" to={runbookPath(file)}>
           Open runbook →
-        </a>
+        </Link>
       </div>
     </div>
   )
@@ -348,16 +351,25 @@ function CommandBox({ commands }: { commands: string[] }) {
 const CODE_OR_LINK = /(`[^`]+`|\[[^\]]+\]\([^)\s]+\))/
 const LINK = /^\[([^\]]+)\]\(([^)\s]+)\)$/
 
-// Backticks render as code chips, **text** as bold and [text](url) as a link; everything else is plain text.
-function Rich({ text }: { text: string }) {
+// Renders `code`, **bold**, [text](http(s) URL) and [text](runbook name[/step id]) links; the rest is plain text.
+function Rich({ text, runbooks }: { text: string; runbooks: Runbooks }) {
   return text.split(CODE_OR_LINK).map((part, i) => {
     const link = part.match(LINK)
-    // Only http(s) becomes a link, so a javascript: URL in a runbook file can never run.
-    if (link && /^https?:\/\/./i.test(link[2])) {
+    if (!link) return <Inline key={i} text={part} />
+    // Only http(s) becomes an outside link, so a javascript: URL in a runbook file can never run.
+    if (/^https?:\/\/./i.test(link[2])) {
       return (
         <a key={i} href={link[2]} target="_blank" rel="noopener noreferrer">
           <Inline text={link[1]} />
         </a>
+      )
+    }
+    const target = parseRunbookLink(link[2])
+    if (target && runbooks[target.file]) {
+      return (
+        <Link key={i} to={runbookPath(target.file, target.id)}>
+          <Inline text={link[1]} />
+        </Link>
       )
     }
     return <Inline key={i} text={part} />

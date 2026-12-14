@@ -251,6 +251,34 @@ describe('app files', () => {
     expect(res.headers.get('content-type')).toContain('text/javascript')
   })
 
+  test.each(['/react-repo-setup', '/react-repo-setup/2.3', '/no-such-runbook'])(
+    'Given a built app When opening the app path %s Then it serves index.html',
+    async (path) => {
+      // When
+      const res = await api(path)
+
+      // Then
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toContain('text/html')
+      expect(await res.text()).toContain('<title>Runbooks</title>')
+    },
+  )
+
+  test('Given a built app When requesting a missing asset Then it answers 404', async () => {
+    // When
+    const res = await api('/assets/missing.js')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test('Given a built app When requesting a missing API path Then it answers 404', async () => {
+    // When
+    const res = await api('/api/missing')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
 })
 
 describe('start-up', () => {

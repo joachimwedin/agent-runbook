@@ -50,7 +50,8 @@ const TYPES: Record<string, string> = {
  *   folder written as `~`, and every runbook by file name.
  * - `GET /api/runbooks/<file>` returns one runbook; `PUT` replaces an existing one with the JSON body.
  * - `GET /api/events` is a server-sent event stream with one `change` event, `{"file": ...}`, per file changed.
- * - Any other path is a file of the built app, `/` being `index.html`.
+ * - Any other GET is a file of the built app, or else `index.html`, which routes by path; a missing file under
+ *   `/assets/` answers 404.
  * Rejects with PortInUseError when the port is taken; it never moves to another port.
  */
 export async function startServer({ dir, appDir, home, port }: ServerOptions): Promise<RunningServer> {
@@ -106,16 +107,22 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
   }
 
   async function appFile(pathname: string, res: ServerResponse) {
-    const relative = normalize(pathname === '/' ? '/index.html' : pathname)
-    const path = join(appDir, relative)
+    const path = join(appDir, normalize(pathname))
     if (!path.startsWith(appDir + sep)) return send(res, 404, 'Not found')
+    if (await sendFile(res, path)) return
+    if (pathname.startsWith('/assets/')) return send(res, 404, 'Not found')
+    if (!(await sendFile(res, join(appDir, 'index.html')))) send(res, 503, 'The app is not built: run `npm run build`')
+  }
+
+  async function sendFile(res: ServerResponse, path: string): Promise<boolean> {
+    let data: Buffer
     try {
-      const data = await readFile(path)
-      res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(data)
+      data = await readFile(path)
     } catch {
-      if (relative === sep + 'index.html') return send(res, 503, 'The app is not built: run `npm run build`')
-      send(res, 404, 'Not found')
+      return false
     }
+    res.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'application/octet-stream' }).end(data)
+    return true
   }
 
   await new Promise<void>((resolve, reject) => {

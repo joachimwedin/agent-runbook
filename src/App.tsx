@@ -1,29 +1,22 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { RootPage } from './RootPage.tsx'
 import { RunbookPage } from './RunbookPage.tsx'
+import { routeOf } from './route.ts'
 import type { RunbookStore } from './store.ts'
 
-// Routes: #/ the root, #/<file>.json a runbook, #/<file>.json/<step id> a runbook scrolled to a step.
-const readHash = () => {
-  const route = location.hash.replace(/^#\/?/, '')
-  try {
-    return decodeURIComponent(route).split('/')
-  } catch {
-    return [route]
-  }
-}
+const readRoute = () => routeOf(location.pathname)
 
 export function App({ store }: { store: RunbookStore }) {
   const { folder, runbooks, error } = useSyncExternalStore(store.subscribe, store.getSnapshot)
-  const [[file, focus], setRoute] = useState(readHash)
+  const [{ file, focus }, setRoute] = useState(readRoute)
   const [query, setQuery] = useState('')
   const [showDone, setShowDone] = useState(false)
 
   useEffect(() => store.start(), [store])
   useEffect(() => {
-    const onHash = () => setRoute(readHash())
-    addEventListener('hashchange', onHash)
-    return () => removeEventListener('hashchange', onHash)
+    const onPop = () => setRoute(readRoute())
+    addEventListener('popstate', onPop)
+    return () => removeEventListener('popstate', onPop)
   }, [])
 
   if (folder === null) return error ? <p className="w empty">{error}</p> : null

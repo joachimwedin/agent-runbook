@@ -70,6 +70,20 @@ describe('accepts', () => {
     expect(result.warnings.filter((w) => w.includes('step 1.1'))).toEqual([])
   })
 
+  test('Given links to another runbook and to one of its steps When checked Then it has no problems', () => {
+    // Given
+    const books = withStep({
+      do: 'Set up [sign-in](authentication) first.',
+      no: 'Go back to [the migration](database-migration/1.2).',
+    })
+
+    // When
+    const result = checkRunbooks(books)
+
+    // Then
+    expect(result.problems).toEqual([])
+  })
+
   test('Given a command list When checked Then it has no problems', () => {
     // Given
     const books = withStep({ c: ['cd app', 'pnpm install'] })
@@ -289,7 +303,59 @@ describe('rejects', () => {
 
     // Then
     expect(problems).toContain(
-      'react-repo-setup.json: step 1.1 ex: the link to mailto:help@example.com is not http or https; it shows as plain text',
+      'react-repo-setup.json: step 1.1 ex: the link to mailto:help@example.com is neither http(s) nor a runbook; it shows as plain text',
+    )
+  })
+
+  test('Given a link to a runbook that is not in the folder When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ do: 'Follow [billing](billing-setup).' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: step 1.1 do: the link to billing-setup names no runbook in the folder (billing-setup.json)',
+    )
+  })
+
+  test('Given a link to a runbook by its file name When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ do: 'Follow [sign-in](authentication.json).' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: step 1.1 do: the link to authentication.json names no runbook in the folder (authentication.json.json)',
+    )
+  })
+
+  test('Given a link to a step that the runbook does not have When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ ex: 'As in [the migration](database-migration/9.9).' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: step 1.1 ex: the link to database-migration/9.9 names no step 9.9 in database-migration.json',
+    )
+  })
+
+  test('Given a relative link with more than one slash When checked Then it is rejected', () => {
+    // Given
+    const books = withStep({ no: 'See [the notes](docs/notes/setup).' })
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: step 1.1 no: the link to docs/notes/setup is neither http(s) nor a runbook; it shows as plain text',
     )
   })
 

@@ -1,4 +1,5 @@
 import { Ajv, type ErrorObject } from 'ajv'
+import { parseRunbookLink } from '../schema/links.ts'
 import schema from '../schema/runbook.schema.json' with { type: 'json' }
 
 export interface CheckResult {
@@ -20,17 +21,19 @@ const BARE_URL = /\bhttps?:\/\//i
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/
 
 type Json = Record<string, unknown>
+// Every runbook of the folder, keyed by file name.
+type Books = Record<string, unknown>
 
 const isObject = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v)
 const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !== ''
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 
 // Checks every runbook of one folder, keyed by file name, against the schema and the writing rules.
-export function checkRunbooks(books: Record<string, unknown>): CheckResult {
+export function checkRunbooks(books: Books): CheckResult {
   const result: CheckResult = { problems: [], warnings: [] }
   const names = Object.keys(books).sort()
   for (const name of names) {
-    const one = checkRunbook(books[name])
+    const one = checkRunbook(books[name], books)
     result.problems.push(...one.problems.map((m) => `${name}: ${m}`))
     result.warnings.push(...one.warnings.map((m) => `${name}: ${m}`))
     if (!KEBAB.test(name)) {
@@ -41,7 +44,7 @@ export function checkRunbooks(books: Record<string, unknown>): CheckResult {
   return result
 }
 
-function checkRunbook(data: unknown): CheckResult {
+function checkRunbook(data: unknown, books: Books): CheckResult {
   const result: CheckResult = { problems: [], warnings: [] }
   if (!isObject(data)) {
     result.problems.push('the file must hold one object with title, summary, sections, done and opened')
@@ -51,12 +54,12 @@ function checkRunbook(data: unknown): CheckResult {
   checkPlainText(data.title, 'title', result)
   checkPlainText(data.summary, 'summary', result)
   if (list(data.sections).length === 0) return result
-  list(data.sections).forEach((section, i) => checkSection(section, i, result))
+  list(data.sections).forEach((section, i) => checkSection(section, i, books, result))
   checkDone(data, result)
   return result
 }
 
-function checkSection(section: unknown, i: number, result: CheckResult) {
+function checkSection(section: unknown, i: number, books: Books, result: CheckResult) {
   if (!isObject(section)) return
   const where = sectionName(section, i)
   if (isText(section.n)) {
@@ -73,14 +76,14 @@ function checkSection(section: unknown, i: number, result: CheckResult) {
       result.warnings.push(`${where} s: the summary is ${section.s.length} characters; aim for under 50`)
     }
   }
-  list(section.steps).forEach((step, j) => checkStep(step, `step ${i + 1}.${j + 1}`, result))
+  list(section.steps).forEach((step, j) => checkStep(step, `step ${i + 1}.${j + 1}`, books, result))
 }
 
-function checkStep(step: unknown, where: string, result: CheckResult) {
+function checkStep(step: unknown, where: string, books: Books, result: CheckResult) {
   if (!isObject(step) || !ROLES.includes(step.w as string)) return
   checkPlainText(step.t, `${where} t`, result)
   const richKeys = step.w === 'runbook' ? RICH_KEYS.runbook : RICH_KEYS.work
-  for (const key of richKeys) checkRichText(step[key], `${where} ${key}`, result)
+  for (const key of richKeys) checkRichText(step[key], `${where} ${key}`, books, result)
   if (step.w === 'runbook') checkText(step.rb, `${where} rb`, result)
   if (isText(step.t)) {
     if (NUMBERED.test(step.t)) result.problems.push(`${where}: the title starts with a number; ids are generated`)
@@ -115,18 +118,33 @@ function checkPlainText(value: unknown, where: string, result: CheckResult) {
   }
 }
 
-// The app makes a link only of an http or https URL, so anything else would reach the reader as Markdown.
-function checkRichText(value: unknown, where: string, result: CheckResult) {
+// The app makes a link only of an http(s) URL or a runbook in the folder; anything else reaches the reader as Markdown.
+function checkRichText(value: unknown, where: string, books: Books, result: CheckResult) {
   checkText(value, where, result)
   if (!isText(value)) return
   const prose = value.replace(CODE, '')
   for (const [, url] of prose.matchAll(LINK)) {
-    if (!/^https?:\/\/./i.test(url)) {
-      result.problems.push(`${where}: the link to ${url} is not http or https; it shows as plain text`)
-    }
+    if (/^https?:\/\/./i.test(url)) continue
+    const problem = runbookLinkProblem(url, books)
+    if (problem) result.problems.push(`${where}: the link to ${url} ${problem}`)
   }
   if (BARE_URL.test(prose.replace(LINK, ''))) result.warnings.push(`${where}: a bare URL; write it as [text](url)`)
 }
+
+function runbookLinkProblem(url: string, books: Books): string | null {
+  const link = parseRunbookLink(url)
+  if (!link) return 'is neither http(s) nor a runbook; it shows as plain text'
+  if (!(link.file in books)) return `names no runbook in the folder (${link.file})`
+  if (link.id !== undefined && !stepIds(books[link.file]).includes(link.id)) {
+    return `names no step ${link.id} in ${link.file}`
+  }
+  return null
+}
+
+const stepIds = (book: unknown): string[] =>
+  list(isObject(book) ? book.sections : []).flatMap((section, i) =>
+    list(isObject(section) ? section.steps : []).map((_, j) => `${i + 1}.${j + 1}`),
+  )
 
 function checkDone(data: Json, result: CheckResult) {
   if (!Array.isArray(data.done)) return
@@ -145,7 +163,7 @@ function checkDone(data: Json, result: CheckResult) {
   }
 }
 
-function checkLinks(names: string[], books: Record<string, unknown>): string[] {
+function checkLinks(names: string[], books: Books): string[] {
   const problems: string[] = []
   const parents = new Map<string, string>()
   for (const name of names) {

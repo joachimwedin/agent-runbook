@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { AgentIcon, ChevronIcon, FolderIcon, HumanIcon, RunbookIcon, SearchIcon } from './icons.tsx'
+import { Link } from './Link.tsx'
+import { runbookPath } from './route.ts'
 import type { Folder } from './store.ts'
 import { countSteps, openedAgo, parentOf, statusOf, type Runbooks, type Stats, type Status } from './model.ts'
 
@@ -118,7 +120,7 @@ function RowList({ rows, q }: { rows: Row[]; q: string }) {
   return (
     <div className="rg">
       {rows.map((r) => (
-        <a key={r.file} href={`#/${encodeURIComponent(r.file)}`} className={`rr ${r.status}`}>
+        <Link key={r.file} to={runbookPath(r.file)} className={`rr ${r.status}`}>
           <span className="rt">
             <RunbookIcon />
           </span>
@@ -144,7 +146,7 @@ function RowList({ rows, q }: { rows: Row[]; q: string }) {
           <span className={r.status === 'done' ? 'rf full' : 'rf'}>
             {r.status === 'done' ? '✓' : `${r.stats.done}/${r.stats.total}`}
           </span>
-        </a>
+        </Link>
       ))}
     </div>
   )

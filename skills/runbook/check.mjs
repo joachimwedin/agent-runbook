@@ -25,6 +25,7 @@ const files = Object.fromEntries(readdirSync(copy).filter(f => f.endsWith('.json
 const disk = f => JSON.parse(readFileSync(join(copy, f), 'utf8'))
 const names = Object.keys(files)
 const ids = rb => rb.sections.flatMap((s, i) => s.steps.map((st, j) => ({ ...st, id: `${i + 1}.${j + 1}` })))
+const path = (f, id) => encodeURIComponent(f.replace(/\.json$/, '')) + (id ? `/${id}` : '')
 const parentOf = f => names.find(p => ids(files[p]).some(s => s.w === 'runbook' && s.rb === f))
 const finished = f => ids(files[f]).every(s => s.w === 'runbook' ? finished(s.rb) : files[f].done.includes(s.id))
 const doneCount = f => ids(files[f]).filter(s => s.w === 'runbook' ? finished(s.rb) : files[f].done.includes(s.id)).length
@@ -79,7 +80,7 @@ ok('search filters by title', shown.length === want && shown.includes(rb.title),
 await pg.fill('#q', '')
 
 // Runbook page
-await pg.goto(`${url}#/${encodeURIComponent(main)}`)
+await pg.goto(url + path(main))
 await pg.waitForSelector('#ix .xr')
 const crumb = await pg.$$eval('.crumb > *', es => es.map(e => e.textContent).filter(t => t !== '›'))
 ok('breadcrumb', JSON.stringify(crumb) === JSON.stringify(['All runbooks', rb.title]), JSON.stringify(crumb))
@@ -122,6 +123,7 @@ else {
   await pg.waitForSelector(`${sel} .rbo`, { state: 'visible' })
   await pg.click(`${sel} .rbo`)
   await pg.waitForSelector('.crumb a:nth-of-type(2)')
+  ok('nested runbook opens at its path', pg.url() === url + path(nest.rb), pg.url())
   const child = files[nest.rb]
   const c = await pg.$$eval('.crumb > *', es => es.map(e => e.textContent).filter(t => t !== '›'))
   ok('nested breadcrumb names parent and step', JSON.stringify(c) === JSON.stringify(['All runbooks', rb.title, `${nest.id} ${nest.t}`]), JSON.stringify(c))
@@ -130,6 +132,7 @@ else {
   await pg.click('.crumb a:nth-of-type(2)')
   await pg.waitForSelector(sel)
   await settle()
+  ok('breadcrumb returns to the parent step path', pg.url() === url + path(main, nest.id), pg.url())
   ok('finishing the nested runbook ticks its step', await pg.isChecked(`#k${nest.id.replace('.', '\\.')}`), 'runbook step not ticked')
 }
 

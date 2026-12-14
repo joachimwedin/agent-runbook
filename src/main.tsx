@@ -11,7 +11,11 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import './index.css'
 import './links.css'
+import { pathOfOldHash } from './route.ts'
 import { RunbookStore } from './store.ts'
+
+const oldHashPath = pathOfOldHash(location.hash)
+if (oldHashPath) history.replaceState(null, '', oldHashPath)
 
 createRoot(document.getElementById('app')!).render(
   <StrictMode>

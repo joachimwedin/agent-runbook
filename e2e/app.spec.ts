@@ -9,7 +9,7 @@ const onDisk = (file: string) => JSON.parse(readFileSync(join(folder, file), 'ut
 
 test.beforeEach(async ({ request }) => {
   folder = ((await (await request.get('/api/runbooks')).json()) as { folder: string }).folder
-  for (const file of readdirSync(folder)) rmSync(join(folder, file))
+  for (const file of readdirSync(folder)) rmSync(join(folder, file), { recursive: true, force: true })
   cpSync(FIXTURES, folder, { recursive: true })
 })
 
@@ -70,7 +70,7 @@ function runbook(title: string, sections: object[][], { done = [] as string[], o
 
 // Replaces the folder's runbooks, so the test sees only its own.
 function useRunbooks(runbooks: Record<string, object>) {
-  for (const file of readdirSync(folder)) rmSync(join(folder, file))
+  for (const file of readdirSync(folder)) rmSync(join(folder, file), { recursive: true, force: true })
   for (const [file, rb] of Object.entries(runbooks)) writeFileSync(join(folder, file), JSON.stringify(rb))
 }
 

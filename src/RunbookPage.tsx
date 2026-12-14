@@ -2,12 +2,23 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type MouseEvent
 import { parseRunbookLink } from '../schema/links.ts'
 import { AgentIcon, CheckIcon, CopyIcon, HumanIcon, RunbookIcon } from './icons.tsx'
 import { Link } from './Link.tsx'
-import { countSteps, isDone, parentOf, stepsOf, type NumberedStep, type Runbook, type Runbooks } from './model.ts'
+import {
+  countSteps,
+  isDone,
+  parentOf,
+  stepsOf,
+  type LogEvent,
+  type NumberedStep,
+  type Runbook,
+  type Runbooks,
+} from './model.ts'
 import { navigate, runbookPath } from './route.ts'
 
 interface Props {
   file: string
   runbooks: Runbooks
+  // The runbook's events, oldest first.
+  history: LogEvent[]
   focus: string | undefined
   onSave(file: string, runbook: Runbook): void
 }
@@ -23,7 +34,7 @@ const WHO = { agent: 'Agent', human: 'Human', runbook: 'Runbook' }
 const ROLE_ICONS = { agent: AgentIcon, human: HumanIcon, runbook: RunbookIcon }
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
+export function RunbookPage({ file, runbooks, history, focus, onSave }: Props) {
   const rb = runbooks[file]
   const steps = stepsOf(rb)
   const parent = parentOf(runbooks, file)
@@ -195,6 +206,8 @@ export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
                       key={s.id}
                       s={s}
                       runbooks={runbooks}
+                      file={file}
+                      events={history.filter((e) => e.step === s.id)}
                       done={isDone(runbooks, rb, s)}
                       look={looks[s.id] ?? {}}
                       onTick={(checked) => tick(s, checked)}
@@ -213,13 +226,15 @@ export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
 interface CardProps {
   s: NumberedStep
   runbooks: Runbooks
+  file: string
+  events: LogEvent[]
   done: boolean
   look: CardLook
   onTick(checked: boolean): void
   onToggle(): void
 }
 
-function StepCard({ s: { step, id }, runbooks, done, look, onTick, onToggle }: CardProps) {
+function StepCard({ s: { step, id }, runbooks, file, events, done, look, onTick, onToggle }: CardProps) {
   const nested = step.w === 'runbook'
   const child = nested ? runbooks[step.rb] : undefined
   const Icon = ROLE_ICONS[step.w]
@@ -287,6 +302,7 @@ function StepCard({ s: { step, id }, runbooks, done, look, onTick, onToggle }: C
             </div>
           </>
         )}
+        {events.length > 0 && <StepHistory events={events} file={file} runbooks={runbooks} />}
       </div>
     </article>
   )
@@ -316,20 +332,6 @@ function NestedBody({ text, file, child, runbooks }: { text: string; file: strin
 }
 
 function CommandBox({ commands }: { commands: string[] }) {
-  const [copied, setCopied] = useState(false)
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  const copy = () =>
-    navigator.clipboard.writeText(commands.join('\n')).then(
-      () => {
-        setCopied(true)
-        clearTimeout(timer.current)
-        timer.current = setTimeout(() => setCopied(false), 1400)
-      },
-      () => {},
-    )
-
   return (
     <div className="cm">
       <pre>
@@ -340,15 +342,114 @@ function CommandBox({ commands }: { commands: string[] }) {
           </Fragment>
         ))}
       </pre>
-      <button
-        className={copied ? 'cp done' : 'cp'}
-        type="button"
-        onClick={copy}
-        aria-label={commands.length > 1 ? `Copy all ${commands.length} commands` : 'Copy command'}
-      >
-        <CopyIcon />
-        <CheckIcon />
-      </button>
+      <CopyButton text={commands.join('\n')} label={commands.length > 1 ? `Copy all ${commands.length} commands` : 'Copy command'} />
+    </div>
+  )
+}
+
+function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, setCopied] = useState(false)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const copy = () =>
+    navigator.clipboard.writeText(text).then(
+      () => {
+        setCopied(true)
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => setCopied(false), 1400)
+      },
+      () => {},
+    )
+
+  return (
+    <button className={copied ? 'cp done' : 'cp'} type="button" onClick={copy} aria-label={label}>
+      <CopyIcon />
+      <CheckIcon />
+    </button>
+  )
+}
+
+// The last events show; the earlier ones fold behind a link that counts them and their failures.
+const SHOWN_EVENTS = 3
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
+
+function StepHistory({ events, file, runbooks }: { events: LogEvent[]; file: string; runbooks: Runbooks }) {
+  const [unfolded, setUnfolded] = useState(false)
+  const [output, setOutput] = useState<string | null>(null)
+  const earlier = events.slice(0, -SHOWN_EVENTS)
+  const failed = earlier.filter((e) => e.event === 'failed').length
+  const shown = unfolded ? events : events.slice(-SHOWN_EVENTS)
+  const last = new Date(events[events.length - 1].at)
+
+  return (
+    <div className="sx hi">
+      <h4>History</h4>
+      <ul className="hl">
+        {!unfolded && earlier.length > 0 && (
+          <li className="more">
+            <button type="button" onClick={() => setUnfolded(true)}>
+              {earlier.length} earlier {earlier.length === 1 ? 'event' : 'events'}
+              {failed > 0 && `, ${failed} failed`}
+            </button>
+          </li>
+        )}
+        {shown.map((e, i) => (
+          <li key={`${events.length - shown.length + i}`} className={e.event === 'failed' ? 'bad' : undefined}>
+            <span className="t">{timeOf(new Date(e.at), last)}</span>
+            <span className="n">
+              <Rich text={e.note} runbooks={runbooks} />
+              {e.out && (
+                <>
+                  {' '}
+                  <button
+                    type="button"
+                    className="o"
+                    aria-expanded={output === e.out}
+                    onClick={() => setOutput(output === e.out ? null : e.out!)}
+                  >
+                    output
+                  </button>
+                </>
+              )}
+            </span>
+            {e.out && output === e.out && <OutputBox file={file} name={e.out} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+// The time of day, after the date when the event is on another day than the step's last event.
+function timeOf(d: Date, last: Date): string {
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+  if (d.toDateString() === last.toDateString()) return time
+  const year = d.getFullYear() === last.getFullYear() ? '' : ` ${d.getFullYear()}`
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}${year} ${time}`
+}
+
+function OutputBox({ file, name }: { file: string; name: string }) {
+  const [text, setText] = useState<string | null>(null)
+
+  useEffect(() => {
+    let current = true
+    const url = `/api/runbooks/${encodeURIComponent(file.replace(/\.json$/, ''))}/out/${encodeURIComponent(name)}`
+    fetch(url)
+      .then((res) => (res.ok ? res.text() : Promise.reject(new Error(`${res.status} ${res.statusText}`))))
+      .then(
+        (body) => current && setText(body),
+        (e: Error) => current && setText(`Could not load ${name}: ${e.message}`),
+      )
+    return () => {
+      current = false
+    }
+  }, [file, name])
+
+  return (
+    <div className="cm ob">
+      <pre>{text ?? ''}</pre>
+      <CopyButton text={text ?? ''} label="Copy output" />
     </div>
   )
 }

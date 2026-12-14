@@ -9,3 +9,17 @@
 /* A section's reason, under its heading. */
 .gy{margin:-4px 0 14px;max-width:70ch;color:var(--mute);font-size:15px;line-height:1.5}
 .gy b{color:var(--ink);font-weight:600}
+/* A step's history: one muted line per event, time then note, failures in soft red; the earliest events fold. */
+.hl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(48px,max-content) 1fr;column-gap:8px;font-size:14.5px;color:var(--mute)}
+.hl li{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:2px 0}
+.hl .t{font:500 12.5px/1.9 var(--m);opacity:.8;white-space:nowrap}
+.hl .bad .n{color:#f0a0a0}
+.hl .more{display:block}
+.hl .more button,.hl .o{padding:0;border:0;background:none;font:inherit;color:var(--acc);text-align:left}
+.hl .o{font-size:13.5px}
+.hl a{color:var(--acc);text-decoration:none}
+.hl .more button:hover,.hl .o:hover,.hl a:hover{text-decoration:underline;text-underline-offset:3px}
+/* An event's output, under its line: the command box, about 12 lines tall, scrolling, copy button at the top. */
+.hl .ob{grid-column:1/-1;margin:4px 0 6px;color:var(--ink)}
+.hl .ob pre{max-height:calc(12lh + 22px);overflow:auto}
+.hl .ob .cp{top:8px;transform:none}

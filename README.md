@@ -5,8 +5,9 @@ Runbooks are plans written as checklists: numbered sections of steps, each marke
 - **The app** lists every runbook in one folder at `http://localhost:2665`. Ticking a step saves it to the runbook's JSON file, and a runbook written into the folder appears without a reload. It works in any browser.
 - **The server** serves the app and reads and writes the folder. It listens on `127.0.0.1:2665` only and runs at login as a macOS LaunchAgent or a systemd user service.
 - **The `runbook` skill** turns a plan into a runbook file and checks it.
+- **The `run` skill** runs a runbook: it does the Agent steps, hands the Human steps to you, ticks each step whose Expect is met and records what it did in a history beside the runbook (`<name>.log.jsonl`, long output in `<name>.out/`). Each step's card shows its history.
 
-The file format is defined in [`schema/runbook.schema.json`](schema/runbook.schema.json); [`fixtures/runbooks/`](fixtures/runbooks/) has four examples.
+The file format is defined in [`schema/runbook.schema.json`](schema/runbook.schema.json), and a history line in [`schema/log.schema.json`](schema/log.schema.json); [`fixtures/runbooks/`](fixtures/runbooks/) has four examples.
 
 ## Run it
 
@@ -34,14 +35,14 @@ On macOS this writes `~/Library/LaunchAgents/com.runbook.plist`; on Linux, `~/.c
 
 ## Install the plugin
 
-The repo is a Claude Code plugin marketplace with one plugin, `runbook`, which holds the skill. In Claude Code:
+The repo is a Claude Code plugin marketplace with one plugin, `runbook`, which holds both skills. In Claude Code:
 
 ```
 /plugin marketplace add <path to this repo>
 /plugin install runbook@runbook
 ```
 
-Then ask Claude to turn a plan into a runbook.
+Then ask Claude to turn a plan into a runbook, or to run one.
 
 ## Check runbook files
 
@@ -49,7 +50,7 @@ Then ask Claude to turn a plan into a runbook.
 npm run validate -- ~/runbooks
 ```
 
-It checks every file in the folder against the schema and the writing rules, nested runbooks included, and prints `ok:` when nothing is wrong.
+It checks every file in the folder against the schema and the writing rules, nested runbooks and each runbook's history included, and prints `ok:` when nothing is wrong.
 
 ## Licence
 

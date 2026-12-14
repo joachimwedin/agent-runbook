@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -104,13 +104,15 @@ describe('runbooks API', () => {
     expect(label).toBe(dir)
   })
 
-  test('Given a runbook file When reading it Then it returns its content', async () => {
+  test('Given a runbook file When reading it Then it returns its content and an empty history', async () => {
     // When
     const res = await api('/api/runbooks/database-migration.json')
 
     // Then
     expect(res.status).toBe(200)
-    expect(((await res.json()) as { title: string }).title).toBe('Database migration')
+    const body = (await res.json()) as { runbook: { title: string }; history: unknown[] }
+    expect(body.runbook.title).toBe('Database migration')
+    expect(body.history).toEqual([])
   })
 
   test('Given no such file When reading it Then it answers 404', async () => {
@@ -205,29 +207,183 @@ describe('runbooks API', () => {
   })
 })
 
+const EVENT = { at: '2026-12-14T09:23:00Z', step: '1.1', event: 'did', note: 'Ran `pnpm install`', session: 's1' }
+
+describe('history', () => {
+  test('Given a runbook with a log When reading it Then the history holds every event, skipping lines that do not parse', async () => {
+    // Given
+    const failed = { ...EVENT, event: 'failed', note: 'Exit 1', out: '1.1-0923-failed.txt' }
+    writeFileSync(
+      join(dir, 'react-repo-setup.log.jsonl'),
+      [JSON.stringify(EVENT), '{"at": "2026-12-14T09:', JSON.stringify(failed)].join('\n') + '\n',
+    )
+
+    // When
+    const body = (await (await api('/api/runbooks/react-repo-setup.json')).json()) as { history: unknown[] }
+
+    // Then
+    expect(body.history).toEqual([EVENT, failed])
+  })
+
+  test('Given log lines with a time that is not a time or an out that is not a name When reading Then those events are left out', async () => {
+    // Given
+    const lines = [{ ...EVENT, at: 'yesterday' }, { ...EVENT, out: 7 }, EVENT]
+    writeFileSync(join(dir, 'react-repo-setup.log.jsonl'), lines.map((l) => JSON.stringify(l)).join('\n') + '\n')
+
+    // When
+    const body = (await (await api('/api/runbooks/react-repo-setup.json')).json()) as { history: unknown[] }
+
+    // Then
+    expect(body.history).toEqual([EVENT])
+  })
+
+  test('Given a log and an output folder beside a runbook When listing Then they are not runbooks and the history is keyed by runbook', async () => {
+    // Given
+    writeFileSync(join(dir, 'react-repo-setup.log.jsonl'), JSON.stringify(EVENT) + '\n')
+    mkdirSync(join(dir, 'react-repo-setup.out'))
+    writeFileSync(join(dir, 'react-repo-setup.out', '1.1-0923-did.txt'), 'output')
+
+    // When
+    const body = (await (await api('/api/runbooks')).json()) as {
+      runbooks: Record<string, unknown>
+      history: Record<string, unknown[]>
+    }
+
+    // Then
+    expect(Object.keys(body.runbooks).sort()).toEqual([
+      'authentication.json',
+      'database-migration.json',
+      'mobile-app-release.json',
+      'react-repo-setup.json',
+    ])
+    expect(body.history).toEqual({ 'react-repo-setup.json': [EVENT] })
+  })
+
+  test('Given an output file When requesting it Then it is served as plain text', async () => {
+    // Given
+    mkdirSync(join(dir, 'react-repo-setup.out'))
+    writeFileSync(join(dir, 'react-repo-setup.out', '1.1-0923-failed.txt'), 'npm ERR! 404 <script>\n')
+
+    // When
+    const res = await api('/api/runbooks/react-repo-setup/out/1.1-0923-failed.txt')
+
+    // Then
+    expect(res.status).toBe(200)
+    expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8')
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(await res.text()).toBe('npm ERR! 404 <script>\n')
+  })
+
+  test('Given no such output file When requesting it Then it answers 404', async () => {
+    // When
+    const res = await api('/api/runbooks/react-repo-setup/out/1.1-0923-failed.txt')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test.each([
+    '/api/runbooks/react-repo-setup/out/..%2F..%2Fsecret.txt',
+    '/api/runbooks/react-repo-setup/out/..%2Freact-repo-setup.json',
+    '/api/runbooks/..%2Fruns/out/1.1-0923-did.txt',
+    '/api/runbooks/react-repo-setup/out/.hidden',
+    '/api/runbooks/react-repo-setup/out/%E0.txt',
+  ])('Given a path that leaves the output folder, %s, When requesting it Then it answers 400', async (path) => {
+    // Given
+    writeFileSync(join(dir, '..', 'secret.txt'), 'secret')
+
+    // When
+    const res = await api(path)
+
+    // Then
+    expect(res.status).toBe(400)
+  })
+
+  test('Given an output folder for a file that is not a runbook When requesting from it Then it answers 404', async () => {
+    // Given
+    writeFileSync(join(dir, 'notes.json'), '{"note": "not a runbook"}')
+    mkdirSync(join(dir, 'notes.out'))
+    writeFileSync(join(dir, 'notes.out', '1.1-0923-did.txt'), 'output')
+
+    // When
+    const res = await api('/api/runbooks/notes/out/1.1-0923-did.txt')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test('Given a link in the output folder to a file outside it When requesting the link Then it answers 404', async () => {
+    // Given
+    writeFileSync(join(dir, '..', 'secret.txt'), 'secret')
+    mkdirSync(join(dir, 'react-repo-setup.out'))
+    symlinkSync(join(dir, '..', 'secret.txt'), join(dir, 'react-repo-setup.out', '1.1-0923-did.txt'))
+
+    // When
+    const res = await api('/api/runbooks/react-repo-setup/out/1.1-0923-did.txt')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+
+  test('Given an output folder that is a link to a folder outside When requesting a file from it Then it answers 404', async () => {
+    // Given
+    const outside = join(dir, '..', 'elsewhere')
+    mkdirSync(outside)
+    writeFileSync(join(outside, '1.1-0923-did.txt'), 'secret')
+    symlinkSync(outside, join(dir, 'react-repo-setup.out'))
+
+    // When
+    const res = await api('/api/runbooks/react-repo-setup/out/1.1-0923-did.txt')
+
+    // Then
+    expect(res.status).toBe(404)
+  })
+})
+
+// An open change-event stream; `until` reads it until `text` arrives or three seconds pass, then closes it.
+async function openEventStream() {
+  const controller = new AbortController()
+  const res = await api('/api/events', { signal: controller.signal })
+  const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
+  await reader.read()
+  return {
+    async until(text: string): Promise<string> {
+      let received = ''
+      const deadline = Date.now() + 3000
+      while (!received.includes(text) && Date.now() < deadline) {
+        const { value } = await Promise.race([
+          reader.read(),
+          new Promise<{ value: string }>((r) => setTimeout(() => r({ value: '' }), deadline - Date.now())),
+        ])
+        received += value ?? ''
+      }
+      controller.abort()
+      return received
+    },
+  }
+}
+
 describe('change events', () => {
+  test('Given an open event stream When a line is added to a runbook log Then a change event names the runbook', async () => {
+    // Given
+    const events = await openEventStream()
+
+    // When
+    writeFileSync(join(dir, 'react-repo-setup.log.jsonl'), JSON.stringify(EVENT) + '\n')
+
+    // Then
+    expect(await events.until('react-repo-setup.json')).toContain('event: change\ndata: {"file":"react-repo-setup.json"}')
+  })
+
   test('Given an open event stream When a runbook is added to the folder Then a change event names it', async () => {
     // Given
-    const controller = new AbortController()
-    const res = await api('/api/events', { signal: controller.signal })
-    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader()
-    await reader.read()
+    const events = await openEventStream()
 
     // When
     cpSync(join(FIXTURES, 'database-migration.json'), join(dir, 'new-runbook.json'))
 
     // Then
-    let received = ''
-    const deadline = Date.now() + 3000
-    while (!received.includes('new-runbook.json') && Date.now() < deadline) {
-      const { value } = await Promise.race([
-        reader.read(),
-        new Promise<{ value: string }>((r) => setTimeout(() => r({ value: '' }), deadline - Date.now())),
-      ])
-      received += value ?? ''
-    }
-    controller.abort()
-    expect(received).toContain('event: change\ndata: {"file":"new-runbook.json"}')
+    expect(await events.until('new-runbook.json')).toContain('event: change\ndata: {"file":"new-runbook.json"}')
   })
 })
 

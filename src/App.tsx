@@ -7,7 +7,7 @@ import type { RunbookStore } from './store.ts'
 const readRoute = () => routeOf(location.pathname)
 
 export function App({ store }: { store: RunbookStore }) {
-  const { folder, runbooks, error } = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const { folder, runbooks, history, error } = useSyncExternalStore(store.subscribe, store.getSnapshot)
   const [{ file, focus }, setRoute] = useState(readRoute)
   const [query, setQuery] = useState('')
   const [showDone, setShowDone] = useState(false)
@@ -33,6 +33,7 @@ export function App({ store }: { store: RunbookStore }) {
           key={`${file}/${focus ?? ''}`}
           file={file}
           runbooks={runbooks}
+          history={history[file] ?? []}
           focus={focus}
           onSave={(f, rb) => void store.save(f, rb)}
         />

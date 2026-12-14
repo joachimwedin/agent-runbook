@@ -1,7 +1,10 @@
+import type { LogEvent } from '../schema/log.ts'
 import type { Runbook, Step } from '../schema/runbook.ts'
 
-export type { Runbook, Step }
+export type { LogEvent, Runbook, Step }
 export type Runbooks = Record<string, Runbook>
+// Each runbook's events, keyed by file name, oldest first.
+export type Histories = Record<string, LogEvent[]>
 
 export interface NumberedStep {
   step: Step

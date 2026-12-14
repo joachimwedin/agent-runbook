@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
-import { isRunbookName, looksLikeRunbook, RunbookFolder } from './runbook-folder.ts'
+import { isOutFileName, isRunbookName, looksLikeRunbook, RunbookFolder } from './runbook-folder.ts'
 
 export const DEFAULT_PORT = 2665
 const HOST = '127.0.0.1'
@@ -46,10 +46,12 @@ const TYPES: Record<string, string> = {
 
 /**
  * Serves the app and its runbooks folder on 127.0.0.1:
- * - `GET /api/runbooks` returns `{folder, label, runbooks}`: the folder's absolute path, that path with a leading home
- *   folder written as `~`, and every runbook by file name.
- * - `GET /api/runbooks/<file>` returns one runbook; `PUT` replaces an existing one with the JSON body.
- * - `GET /api/events` is a server-sent event stream with one `change` event, `{"file": ...}`, per file changed.
+ * - `GET /api/runbooks` returns `{folder, label, runbooks, history}`: the folder's absolute path, that path with a
+ *   leading home folder written as `~`, every runbook by file name, and the events of each runbook that has any.
+ * - `GET /api/runbooks/<file>` returns `{runbook, history}`; `PUT` replaces an existing runbook with the JSON body.
+ * - `GET /api/runbooks/<name>/out/<file>` returns an output file from `<name>.out/` as plain text.
+ * - `GET /api/events` is a server-sent event stream with one `change` event, `{"file": ...}`, per runbook whose file
+ *   or log changed.
  * - Any other GET is a file of the built app, or else `index.html`, which routes by path; a missing file under
  *   `/assets/` answers 404.
  * Rejects with PortInUseError when the port is taken; it never moves to another port.
@@ -74,8 +76,11 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname === '/api/events') return openStream(res)
     if (url.pathname === '/api/runbooks' && req.method === 'GET') {
-      return sendJson(res, { folder: folder.path, label, runbooks: await folder.list() })
+      const runbooks = await folder.list()
+      return sendJson(res, { folder: folder.path, label, runbooks, history: await folder.histories(Object.keys(runbooks)) })
     }
+    const out = url.pathname.match(/^\/api\/runbooks\/([^/]+)\/out\/([^/]+)$/)
+    if (out && req.method === 'GET') return output(decodePath(out[1]), decodePath(out[2]), res)
     if (url.pathname.startsWith('/api/runbooks/')) return runbook(decodePath(url.pathname.slice(14)), req, res)
     if (url.pathname.startsWith('/api/')) return send(res, 404, 'Not found')
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed')
@@ -86,7 +91,7 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
     if (!isRunbookName(name)) return send(res, 400, 'Not a runbook file name')
     const current = await folder.read(name)
     if (current === undefined) return send(res, 404, `No runbook ${name}`)
-    if (req.method === 'GET') return sendJson(res, current)
+    if (req.method === 'GET') return sendJson(res, { runbook: current, history: await folder.history(name) })
     if (req.method !== 'PUT') return send(res, 405, 'Method not allowed')
     let body: unknown
     try {
@@ -97,6 +102,19 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
     if (!looksLikeRunbook(body)) return send(res, 400, 'The body must be a runbook with title and sections')
     await folder.write(name, body)
     res.writeHead(204).end()
+  }
+
+  async function output(name: string, file: string, res: ServerResponse) {
+    if (!isRunbookName(`${name}.json`) || !isOutFileName(file)) return send(res, 400, 'Not an output file name')
+    if ((await folder.read(`${name}.json`)) === undefined) return send(res, 404, `No runbook ${name}.json`)
+    const data = await folder.output(`${name}.json`, file)
+    if (data === undefined) return send(res, 404, `No output file ${file}`)
+    res.writeHead(200, {
+      'content-type': 'text/plain; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+      'cache-control': 'no-store',
+    })
+    res.end(data)
   }
 
   function openStream(res: ServerResponse) {

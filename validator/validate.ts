@@ -157,7 +157,7 @@ function runbookLinkProblem(url: string, books: Books): string | null {
   return null
 }
 
-const stepIds = (book: unknown): string[] =>
+export const stepIds = (book: unknown): string[] =>
   list(isObject(book) ? book.sections : []).flatMap((section, i) =>
     list(isObject(section) ? section.steps : []).map((_, j) => `${i + 1}.${j + 1}`),
   )

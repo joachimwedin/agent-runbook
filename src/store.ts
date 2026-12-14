@@ -1,4 +1,4 @@
-import type { Runbook, Runbooks } from './model.ts'
+import type { Histories, LogEvent, Runbook, Runbooks } from './model.ts'
 
 export interface Folder {
   // Absolute path.
@@ -11,6 +11,8 @@ export interface Snapshot {
   // The runbooks folder, or null before the first load.
   folder: Folder | null
   runbooks: Runbooks
+  // The events of each runbook that has any, keyed by file name, oldest first.
+  history: Histories
   error: string | null
 }
 
@@ -18,7 +20,7 @@ const RECENT_WRITES = 8
 
 // Saves go out one at a time, in order, and the page ignores echoes of its own writes, so no late echo undoes a tick.
 export class RunbookStore {
-  private snapshot: Snapshot = { folder: null, runbooks: {}, error: null }
+  private snapshot: Snapshot = { folder: null, runbooks: {}, history: {}, error: null }
   private readonly listeners = new Set<() => void>()
   private readonly written = new Map<string, string[]>()
   private saving: Promise<void> = Promise.resolve()
@@ -69,23 +71,32 @@ export class RunbookStore {
     try {
       const res = await fetch('/api/runbooks')
       if (!res.ok) throw new Error(await res.text())
-      const { folder, label, runbooks } = (await res.json()) as { folder: string; label: string; runbooks: Runbooks }
-      this.set({ folder: { path: folder, label }, runbooks, error: null })
+      const { folder, label, runbooks, history } = (await res.json()) as {
+        folder: string
+        label: string
+        runbooks: Runbooks
+        history: Histories
+      }
+      this.set({ folder: { path: folder, label }, runbooks, history, error: null })
     } catch (e) {
       this.set({ error: `Can't reach the runbook server: ${(e as Error).message}` })
     }
   }
 
+  // A change may be the runbook or its log: the history always updates, the runbook unless it is our own write's echo.
   private async reload(file: string) {
     const res = await fetch(`/api/runbooks/${encodeURIComponent(file)}`)
     const runbooks = { ...this.snapshot.runbooks }
-    if (res.status === 404) delete runbooks[file]
-    else if (res.ok) {
-      const text = await res.text()
-      if (this.written.get(file)?.includes(JSON.stringify(JSON.parse(text)))) return
-      runbooks[file] = JSON.parse(text) as Runbook
+    const history = { ...this.snapshot.history }
+    if (res.status === 404) {
+      delete runbooks[file]
+      delete history[file]
+    } else if (res.ok) {
+      const body = (await res.json()) as { runbook: Runbook; history: LogEvent[] }
+      if (!this.written.get(file)?.includes(JSON.stringify(body.runbook))) runbooks[file] = body.runbook
+      history[file] = body.history
     } else return
-    this.set({ runbooks })
+    this.set({ runbooks, history })
   }
 
   private set(change: Partial<Snapshot>) {

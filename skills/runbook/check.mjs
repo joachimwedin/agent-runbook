@@ -60,11 +60,15 @@ const settle = () => pg.waitForTimeout(300)
 // Root page
 await pg.goto(url)
 await pg.waitForSelector('#rl .rr, #rl [data-fold], #rl .fold')
-const fin = names.filter(finished).length
+// Group headings count top-level runbooks; each child is a row under its parent.
+const tops = names.filter(f => !parentOf(f))
+const fin = tops.filter(finished).length
 const groups = await pg.$$eval('.rh', hs => hs.map(h => +h.querySelector('b').textContent))
 const foldCount = await pg.$eval('.fold .ok', e => +e.textContent).catch(() => 0)
-ok('root lists every runbook in groups', groups.reduce((a, b) => a + b, 0) + foldCount === names.length && foldCount === fin,
-  JSON.stringify({ groups, foldCount, files: names.length, finished: fin }))
+if (await pg.$('.fold[aria-expanded="false"]')) await pg.click('.fold')
+const rootRows = await pg.$$eval('#rl .rr', rs => rs.length)
+ok('root lists every runbook in groups', groups.reduce((a, b) => a + b, 0) + foldCount === tops.length && foldCount === fin && rootRows === names.length,
+  JSON.stringify({ groups, foldCount, rootRows, files: names.length, topLevel: tops.length, finished: fin }))
 const home = homedir()
 const label = copy.startsWith(home + sep) ? '~' + copy.slice(home.length) : copy
 const fp = { text: (await pg.textContent('.fp')).trim(), title: await pg.getAttribute('.fp', 'title') }

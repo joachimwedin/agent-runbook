@@ -87,7 +87,6 @@ export function RootPage({ folder, runbooks, query, onQuery, showDone, onShowDon
             autoComplete="off"
             aria-label="Search runbooks"
           />
-          <kbd>/</kbd>
         </div>
       </header>
       <div className="w rl" id="rl">

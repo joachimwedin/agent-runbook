@@ -43,6 +43,10 @@ export interface Section {
    */
   s: string
   /**
+   * Why: one sentence on why the section exists and why it comes at this point; not a restatement of s. Shown under the section heading, with the same inline formatting and links as step text.
+   */
+  y: string
+  /**
    * The section's steps in order, 1-8 of them.
    *
    * @minItems 1

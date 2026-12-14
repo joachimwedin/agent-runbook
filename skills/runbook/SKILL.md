@@ -25,6 +25,7 @@ One JSON object per file. Never write ids, numbers or HTML: the app numbers sect
 | `sections` | array | The sections, in order. |
 | `n` | string | Section name, a short noun of 1–3 words. |
 | `s` | string | Section summary for the index, under 50 characters: the section's outcome, e.g. "A Vite + React app running locally." Plain text: no backticks. |
+| `y` | string | Why: one sentence, shown under the section heading, on why the section exists and why it comes at that point, e.g. "Every later section builds on a running app, so get one working before adding tooling." |
 | `steps` | array | The section's steps in order, 1–8 of them. |
 | `t` | string | Step title, imperative, under 50 characters. |
 | `w` | `"agent"`, `"human"` or `"runbook"` | Who does the step, or `runbook` for a step that is another runbook. |
@@ -36,13 +37,14 @@ One JSON object per file. Never write ids, numbers or HTML: the app numbers sect
 | `done` | array of strings | Ids of finished steps. Write `[]`; the app fills it. |
 | `opened` | ISO date or null | When the runbook was last opened. Write `null`; the app sets it. |
 
-Text in backticks shows as inline code, `**bold**` shows bold and `[text](url)` shows as a link that opens in a new tab, in `do`, `ex` and `no` only; the URL must start with `https://` or `http://`. In the same fields, `[text](<name>)` and `[text](<name>/<id>)` link to another runbook in the folder, or to one of its steps, where `<name>` is its file name without `.json` and `<id>` a step id such as `2.3`; they open in the same tab. Steps start closed, showing only their title; a finished section stays open with its heading marked Complete.
+Text in backticks shows as inline code, `**bold**` shows bold and `[text](url)` shows as a link that opens in a new tab, in `y`, `do`, `ex` and `no` only; the URL must start with `https://` or `http://`. In the same fields, `[text](<name>)` and `[text](<name>/<id>)` link to another runbook in the folder, or to one of its steps, where `<name>` is its file name without `.json` and `<id>` a step id such as `2.3`; they open in the same tab. Steps start closed, showing only their title; a finished section stays open with its heading marked Complete.
 
 ```json
 {"title": "React repo setup",
  "subtitle": "lumen-web · Vite, React and TypeScript, from an empty folder to production",
  "summary": "Create lumen-web from scratch and deploy it. You finish with a live URL and a green CI pipeline.",
- "sections": [{"n": "Scaffold", "s": "A Vite + React app running locally.", "steps": [
+ "sections": [{"n": "Scaffold", "s": "A Vite + React app running locally.",
+   "y": "Every later section builds on a running app, so get one working before adding tooling.", "steps": [
    {"t": "Install dependencies", "w": "agent", "do": "Install packages and create the lockfile.",
     "c": ["cd lumen-web", "pnpm install"], "ex": "`pnpm-lock.yaml` exists and the install ends without `ERR_`.",
     "no": "Delete `node_modules` and run `pnpm install --force`."}]}],
@@ -65,6 +67,7 @@ In the hand-over, name candidates the user may want nested: a run of steps the p
 - Independent steps go first. A step is independent when it needs no earlier step and no later step needs it. When at least 3 steps are independent, put them in a first section named `Independent`, with a summary saying they can be done in any order; with fewer, leave them in their normal sections.
 - The title names the outcome ("React repo setup"). The summary says what the runbook builds and what exists at the end, never a count of steps.
 - Section summaries name the outcome, not the tasks: "A Vite + React app running locally.", not "Generate the app and install dependencies".
+- Every section gets a reason in one sentence: why it exists and why it comes at that point. It gives the purpose, not a restatement of the outcome: "Every later section builds on a running app, so get one working before adding tooling.", not "Get a Vite + React app running locally."
 - One step is one action with one check. Two outcomes to verify make two steps.
 - Titles are imperative and specific: "Add the CI workflow", not "CI".
 - Each step stands alone: someone who has read only this page can act on it. Name files by their path, explain any term from the plan or its discussion where it first appears, and when a step's reason isn't obvious, give it in one clause ("a small first test of X before Y").

@@ -6,6 +6,7 @@
     {
       "n": "Prerequisites",
       "s": "Toolchain checked and the repo name agreed.",
+      "y": "Everything after this assumes a working toolchain and a fixed repo name, so settle both before any code exists.",
       "steps": [
         {
           "t": "Check Node and pnpm",
@@ -31,6 +32,7 @@
     {
       "n": "Scaffold",
       "s": "A Vite + React app running locally.",
+      "y": "Every later section builds on a running app, so get one working before adding tooling.",
       "steps": [
         {
           "t": "Generate the app",
@@ -71,6 +73,7 @@
     {
       "n": "Code quality",
       "s": "Prettier, ESLint and agreed lint rules.",
+      "y": "Formatting and lint rules are cheapest to adopt while the code is small, before other people start committing.",
       "steps": [
         {
           "t": "Add Prettier",
@@ -103,6 +106,7 @@
     {
       "n": "Ship",
       "s": "On GitHub with sign-in and CI, deployed and smoke-tested.",
+      "y": "The repo, sign-in, CI and deploy need finished, checked code to work on, so shipping comes last.",
       "steps": [
         {
           "t": "Create the GitHub repo",

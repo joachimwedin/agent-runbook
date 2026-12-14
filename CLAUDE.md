@@ -11,8 +11,8 @@ The runbook app (React, Vite, TypeScript), its local server, the runbook validat
 ## Conventions
 
 - Code follows the `comment-guidelines` and `test-guidelines` skills: Given-When-Then test names with `// Given`, `// When`, `// Then` sections.
-- The design is fixed. The source of truth is the Claude Design reference, `runbook-reference.html` in the owner's vault (`projects/runbook-page/artifacts/`). `src/index.css` is its stylesheet, and the components reproduce its markup and class names. Change neither without a new reference; a pixel diff against it on `/`, `/react-repo-setup` and `/authentication` must stay under 1%.
-- `fixtures/runbooks/` is the reference's sample data, unchanged. Tests and pixel diffs rely on it matching; don't edit it to make a check pass.
+- The design is fixed. The source of truth is the Claude Design reference, `runbook-reference.html` in the owner's vault (`projects/runbook-page/artifacts/`). `src/index.css` is its stylesheet, and the components reproduce its markup and class names. Change neither without a new reference. Design changes the owner chose later go in `src/after-reference.css`. A pixel diff against the reference on `/react-repo-setup` and `/authentication` must stay under 1% with the section reasons (`.gy`) hidden, since the reference has none; `/` no longer matches, by design, since the child-runbook tree.
+- `fixtures/runbooks/` is the reference's sample data, plus a reason (`y`) for each section. Tests and pixel diffs rely on it matching; don't edit it to make a check pass.
 - `schema/runbook.schema.json` is the one definition of the file format. The app's types and the validator come from it; the validator adds the writing rules a schema can't express.
 - The server has no dependencies and runs as TypeScript through Node's type stripping (Node 22.18+): erasable syntax only, imports end in `.ts`.
 - The port is 2665 and never moves: a taken port is a fatal error. `PORT` exists only for tests and the skill's browser check.

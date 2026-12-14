@@ -97,6 +97,9 @@ ok('index lists every section with its summary', rows.length === rb.sections.len
 ok('index Agent/Human counts', rb.sections.every((s, i) => rows[i]
   && rows[i].agent === s.steps.filter(x => x.w === 'agent').length
   && rows[i].human === s.steps.filter(x => x.w === 'human').length), JSON.stringify(rows))
+const reasons = await pg.$$eval('.grp', gs => gs.map(g => g.querySelector(':scope > .gh + .gy')?.textContent))
+ok('every section shows its reason under its heading', reasons.length === rb.sections.length
+  && reasons.every(r => r && r.startsWith('Why: ') && r.length > 'Why: '.length), JSON.stringify(reasons))
 const startDone = doneCount(main)
 ok('header count', (await pg.textContent('#cnt')) === `${startDone} of ${total} steps`, await pg.textContent('#cnt'))
 

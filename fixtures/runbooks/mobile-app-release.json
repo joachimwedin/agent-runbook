@@ -6,6 +6,7 @@
     {
       "n": "Build",
       "s": "Signed builds for iOS and Android.",
+      "y": "The stores accept only signed builds with a new version number, so both have to exist before anything is submitted.",
       "steps": [
         {
           "t": "Bump the version",
@@ -27,6 +28,7 @@
     {
       "n": "Submit",
       "s": "Both apps sent for review.",
+      "y": "Review takes days, so submit as soon as the builds are ready and release when the stores approve.",
       "steps": [
         {
           "t": "Submit to the stores",

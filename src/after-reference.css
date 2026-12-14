@@ -6,3 +6,6 @@
 .rr .tl{position:absolute;left:calc(var(--d) * 24px - 11px);top:0;bottom:0;border-left:1.5px solid var(--edge)}
 /* A finished section's index row steps back. */
 .xr.full{opacity:.55}
+/* A section's reason, under its heading. */
+.gy{margin:-4px 0 14px;max-width:70ch;color:var(--mute);font-size:15px;line-height:1.5}
+.gy b{color:var(--ink);font-weight:600}

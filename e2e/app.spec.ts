@@ -232,6 +232,26 @@ test('Given a finished and an unfinished section When opening the runbook Then o
 })
 
 
+test('Given a section with a reason When opening its runbook Then the reason shows right under the section heading after a bold Why: label', async ({
+  page,
+}) => {
+  // Given
+  const rb = runbook('Reasons', [[agentStep('First')], [agentStep('Second')]])
+  Object.assign(rb.sections[1], { y: 'The `dist` folder from section 1 is what **this** section ships.' })
+  useRunbooks({ 'reasons.json': rb })
+
+  // When
+  await page.goto('/reasons')
+
+  // Then
+  const reason = page.locator('#g1 > .gh + p.gy')
+  await expect(reason).toHaveText('Why: The dist folder from section 1 is what this section ships.')
+  await expect(reason.locator('b').first()).toHaveText('Why:')
+  await expect(reason.locator('b').first()).toHaveCSS('font-weight', '600')
+  await expect(reason.locator('code')).toHaveText('dist')
+  await expect(page.locator('#g0 .gy')).toHaveCount(0)
+})
+
 test('Given a runbook When ticking a step Then the file on disk holds the step id and the time it was opened', async ({
   page,
 }) => {

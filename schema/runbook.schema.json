@@ -45,7 +45,7 @@
     "section": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["n", "s", "steps"],
+      "required": ["n", "s", "y", "steps"],
       "properties": {
         "n": {
           "description": "Section name, a short noun of 1-3 words.",
@@ -53,6 +53,10 @@
         },
         "s": {
           "description": "One-line section summary for the index, under 50 characters, naming the outcome.",
+          "$ref": "#/definitions/text"
+        },
+        "y": {
+          "description": "Why: one sentence on why the section exists and why it comes at this point; not a restatement of s. Shown under the section heading, with the same inline formatting and links as step text.",
           "$ref": "#/definitions/text"
         },
         "steps": {

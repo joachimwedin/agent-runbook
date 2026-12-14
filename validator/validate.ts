@@ -19,6 +19,10 @@ const CODE = /`[^`]*`/g
 const LINK = /\[[^\]]+\]\(([^)\s]+)\)/g
 const BARE_URL = /\bhttps?:\/\//i
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/
+const WORD = /[a-z0-9]+/g
+const STOP_WORDS = new Set(
+  'a an and are as at be by for from get got has have in into is it its of on or so that the then this to was with'.split(' '),
+)
 
 type Json = Record<string, unknown>
 // Every runbook of the folder, keyed by file name.
@@ -76,7 +80,19 @@ function checkSection(section: unknown, i: number, books: Books, result: CheckRe
       result.warnings.push(`${where} s: the summary is ${section.s.length} characters; aim for under 50`)
     }
   }
+  checkRichText(section.y, `${where} y`, books, result)
+  if (isText(section.y) && isText(section.s) && repeats(section.y, section.s)) {
+    result.warnings.push(`${where} y: repeats the summary; say why the section exists and why it comes here`)
+  }
   list(section.steps).forEach((step, j) => checkStep(step, `step ${i + 1}.${j + 1}`, books, result))
+}
+
+// A reason repeats the summary when most of its content words are already in it.
+function repeats(reason: string, summary: string): boolean {
+  const words = (text: string) => (text.toLowerCase().match(WORD) ?? []).filter((w) => !STOP_WORDS.has(w))
+  const own = words(reason)
+  const said = new Set(words(summary))
+  return own.length > 0 && own.filter((w) => said.has(w)).length / own.length > 0.5
 }
 
 function checkStep(step: unknown, where: string, books: Books, result: CheckResult) {
@@ -243,7 +259,7 @@ function describe(error: ErrorObject, data: Json): string {
     if (error.keyword !== 'maxItems') return `${section}: steps must be a non-empty list`
     return `${section}: ${list(resolve(data, path)).length} steps; split it into sections of at most 8`
   }
-  if (path.length === 2 && path[0] === 'sections') return `${where}: must be an object with n, s and steps`
+  if (path.length === 2 && path[0] === 'sections') return `${where}: must be an object with n, s, y and steps`
   if (path.length === 4 && path[2] === 'steps') return `${where}: must be an object`
   if (['type', 'pattern', 'required'].includes(error.keyword)) return `${where}: must be a non-empty string`
   return `${where}: ${error.message}`

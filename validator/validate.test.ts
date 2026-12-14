@@ -280,6 +280,44 @@ describe('rejects', () => {
     expect(problems).toContain('database-migration.json: section 2 (Switch): steps must be a non-empty list')
   })
 
+  test('Given a section without a reason When checked Then it is rejected', () => {
+    // Given
+    const books = samples()
+    delete books['react-repo-setup.json'].sections[1].y
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain('react-repo-setup.json: section 2 (Scaffold) y: must be a non-empty string')
+  })
+
+  test('Given a section with an empty reason When checked Then it is rejected', () => {
+    // Given
+    const books = samples()
+    books['react-repo-setup.json'].sections[1].y = ''
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain('react-repo-setup.json: section 2 (Scaffold) y: must be a non-empty string')
+  })
+
+  test('Given a link to a runbook that is not in the folder in a reason When checked Then it is rejected', () => {
+    // Given
+    const books = samples()
+    books['react-repo-setup.json'].sections[1].y = 'Sign-in from [auth](missing) needs a running app.'
+
+    // When
+    const problems = problemsOf(books)
+
+    // Then
+    expect(problems).toContain(
+      'react-repo-setup.json: section 2 (Scaffold) y: the link to missing names no runbook in the folder (missing.json)',
+    )
+  })
+
   test('Given backticks in a section summary When checked Then it is rejected', () => {
     // Given
     const books = samples()
@@ -551,6 +589,33 @@ describe('warns', () => {
     expect(warnings).toContain(
       'react-repo-setup.json: step 1.1 no: only says "try again"; name the likely failure and its fix',
     )
+  })
+
+  test('Given a reason that repeats the section summary When checked Then it warns', () => {
+    // Given
+    const books = samples()
+    books['react-repo-setup.json'].sections[1].y = 'Get a Vite and React app running locally.'
+
+    // When
+    const warnings = warningsOf(books)
+
+    // Then
+    expect(warnings).toContain(
+      'react-repo-setup.json: section 2 (Scaffold) y: repeats the summary; say why the section exists and why it comes here',
+    )
+  })
+
+  test('Given a reason that shares a word or two with the summary When checked Then it does not warn', () => {
+    // Given
+    const books = samples()
+    books['react-repo-setup.json'].sections[1].y =
+      'Every later section builds on a running app, so get one working before adding tooling.'
+
+    // When
+    const warnings = warningsOf(books)
+
+    // Then
+    expect(warnings.filter((w) => w.includes('section 2 (Scaffold) y'))).toEqual([])
   })
 
   test('Given a long step title When checked Then it warns', () => {

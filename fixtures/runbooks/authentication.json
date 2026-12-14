@@ -6,6 +6,7 @@
     {
       "n": "Provider",
       "s": "An OIDC app registered with the right URLs.",
+      "y": "The client can't be configured until the provider knows the app and hands back its client ID, so register it first.",
       "steps": [
         {
           "t": "Create the OIDC app",
@@ -26,6 +27,7 @@
     {
       "n": "Code",
       "s": "Sign-in wired into the app.",
+      "y": "With the provider ready, the app can start the sign-in flow and keep the session; private routes depend on that session.",
       "steps": [
         {
           "t": "Install the OIDC client",
@@ -55,6 +57,7 @@
     {
       "n": "Check",
       "s": "Sign-in confirmed in a browser.",
+      "y": "Only a real sign-in through the provider proves the pieces fit, so it comes last, once everything is wired.",
       "steps": [
         {
           "t": "Sign in and out in a browser",

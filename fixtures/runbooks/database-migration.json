@@ -6,6 +6,7 @@
     {
       "n": "Replicate",
       "s": "A Postgres 16 replica in sync.",
+      "y": "Switching without downtime needs the new server to hold the same data first, so it copies everything while the old one keeps serving.",
       "steps": [
         {
           "t": "Create the Postgres 16 instance",
@@ -26,6 +27,7 @@
     {
       "n": "Switch",
       "s": "Traffic on Postgres 16.",
+      "y": "Once the copy has caught up, moving the app over is a short step that can be undone by pointing it back.",
       "steps": [
         {
           "t": "Switch the app over",

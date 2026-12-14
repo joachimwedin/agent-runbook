@@ -182,6 +182,11 @@ export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
                 </span>
                 <span className="gst">{st.full ? 'Complete' : `${st.done} of ${st.n} done`}</span>
               </h2>
+              {g.y && (
+                <p className="gy">
+                  <b>Why:</b> <Rich text={g.y} runbooks={runbooks} />
+                </p>
+              )}
               <div className="gcards">
                 {steps
                   .filter((s) => s.section === i)

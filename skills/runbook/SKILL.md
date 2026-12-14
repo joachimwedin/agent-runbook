@@ -79,7 +79,7 @@ In the hand-over, name candidates the user may want nested: a run of steps the p
 - Checks are agent steps: an agent opens pages with a browser tool, compares screenshots and reads dashboards through their APIs.
 - Keep each human step as small as possible: split the part only a person can do from the rest, and give the rest to an agent.
 - Do: one or two sentences, with files and settings in backticks.
-- When a step mentions another service, or a specific part of one (a settings page, a dashboard, a docs page, a sign-up form), link to it with the most specific stable URL: `[create the repo](https://github.com/new)`. Use the service's own URL, never a guessed deep link; if unsure of the exact page, link the closest page you're sure of.
+- When a step mentions another service, or a specific part of one (a settings page, a dashboard, a docs page, a sign-up form), link to it with the most specific stable URL: `[create the repo](https://github.com/new)`. Use the service's own URL, never a guessed deep link; if unsure of the exact page, link the closest page you're sure of. A page an earlier step creates (a new app's settings, a new repo's pages) gets a link too: to its own URL when the name is known, otherwise to the list it will appear in. Every service or page a step names gets a link; none is left as words alone.
 - Commands: exact, copy-pasteable, in run order, one per array entry. When the plan gives no value, use an obvious placeholder like `<repo-name>` and say so in Do. Leave `c` out when nothing runs.
 - Expect: something the person can observe: output text, a file, a green check, a page that loads.
 - If not: the single most likely failure and its fix, or who to ask.

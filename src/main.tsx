@@ -11,6 +11,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import './index.css'
 import './links.css'
+import './after-reference.css'
 import { pathOfOldHash } from './route.ts'
 import { RunbookStore } from './store.ts'
 

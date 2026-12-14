@@ -30,9 +30,9 @@ test('Given the fixture folder inside home When opening the root Then it lists e
   // Then
   await expect(page.locator('.fp')).toHaveText('~/runbooks')
   await expect(page.locator('.fp')).toHaveAttribute('title', folder)
-  await expect(page.locator('.rh')).toHaveText(['In progress 2', 'Not started 1'])
-  await expect(page.locator('.rg').first().locator('.rn b')).toHaveText(['Authentication', 'React repo setup'])
-  await expect(page.locator('.rr').nth(0).locator('.rn > span')).toHaveText('Inside React repo setup · step 4.2')
+  await expect(page.locator('.rh')).toHaveText(['In progress 1', 'Not started 1'])
+  await expect(page.locator('.rg').first().locator('.rn b')).toHaveText(['React repo setup', 'Authentication'])
+  await expect(page.locator('.rr').nth(1).locator('.rn > span')).toHaveText('Step 4.2 · Not opened yet')
   await expect(page.locator('.fold')).toContainText('Finished1Show')
   expect(errors).toEqual([])
 })
@@ -53,6 +53,184 @@ test('Given the root page When pressing / and typing Then the list filters by ti
   await expect(page.locator('.rr .rn b')).toHaveText(['Database migration'])
   await expect(page.locator('.rr mark')).toHaveText('migr')
 })
+
+const agentStep = (t: string) => ({ t, w: 'agent', do: 'Do it.', ex: 'It is done.', no: 'Try again.' })
+const humanStep = (t: string) => ({ t, w: 'human', do: 'Do it.', ex: 'It is done.', no: 'Try again.' })
+const nestedStep = (t: string, rb: string) => ({ t, w: 'runbook', do: `Run **${t}**.`, rb })
+
+function runbook(title: string, sections: object[][], { done = [] as string[], opened = null as string | null } = {}) {
+  return {
+    title,
+    summary: `${title}, a runbook written by the test.`,
+    sections: sections.map((steps, i) => ({ n: `Section ${i + 1}`, steps })),
+    done,
+    opened,
+  }
+}
+
+// Replaces the folder's runbooks, so the test sees only its own.
+function useRunbooks(runbooks: Record<string, object>) {
+  for (const file of readdirSync(folder)) rmSync(join(folder, file))
+  for (const [file, rb] of Object.entries(runbooks)) writeFileSync(join(folder, file), JSON.stringify(rb))
+}
+
+async function leftOf(page: Page, title: string) {
+  const row = page.locator('.rr', { has: page.locator('.rn b').getByText(title, { exact: true }) })
+  return (await row.locator('.rt').boundingBox())!.x
+}
+
+test('Given a runbook nested two levels deep When opening the root Then each child sits right under its parent, indented further, with its step id', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'parent.json': runbook('Parent', [[agentStep('Prepare'), nestedStep('Child', 'child.json')]]),
+    'child.json': runbook('Child', [[nestedStep('Grandchild', 'grandchild.json'), agentStep('Check')]]),
+    'grandchild.json': runbook('Grandchild', [[agentStep('Work')]]),
+    'other.json': runbook('Other', [[agentStep('Work')]]),
+  })
+
+  // When
+  await page.goto('/')
+
+  // Then
+  await expect(page.locator('.rh')).toHaveText(['Not started 2'])
+  await expect(page.locator('.rr .rn b')).toHaveText(['Other', 'Parent', 'Child', 'Grandchild'])
+  await expect(page.locator('.rr .rn > span')).toHaveText([
+    'Not opened yet',
+    'Not opened yet',
+    'Step 1.2 · Not opened yet',
+    'Step 1.1 · Not opened yet',
+  ])
+  expect(await leftOf(page, 'Other')).toBe(await leftOf(page, 'Parent'))
+  expect(await leftOf(page, 'Child')).toBeGreaterThan(await leftOf(page, 'Parent'))
+  expect(await leftOf(page, 'Grandchild')).toBeGreaterThan(await leftOf(page, 'Child'))
+})
+
+test('Given an untouched parent whose child has one tick When opening the root Then the whole family is in progress', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'parent.json': runbook('Parent', [[agentStep('Prepare'), nestedStep('Child', 'child.json')]]),
+    'child.json': runbook('Child', [[agentStep('First'), agentStep('Second')]], { done: ['1.1'] }),
+  })
+
+  // When
+  await page.goto('/')
+
+  // Then
+  await expect(page.locator('.rh')).toHaveText(['In progress 1'])
+  await expect(page.locator('.rr .rn b')).toHaveText(['Parent', 'Child'])
+})
+
+test('Given an older parent whose child was opened last When opening the root Then that family sorts above a runbook opened in between', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'between.json': runbook('Between', [[agentStep('Work')]], { opened: '2026-03-01T10:00:00Z' }),
+    'parent.json': runbook('Parent', [[nestedStep('Child', 'child.json')]], { opened: '2026-01-01T10:00:00Z' }),
+    'child.json': runbook('Child', [[agentStep('Work')]], { opened: '2026-06-01T10:00:00Z' }),
+  })
+
+  // When
+  await page.goto('/')
+
+  // Then
+  await expect(page.locator('.rr .rn b')).toHaveText(['Parent', 'Child', 'Between'])
+})
+
+test('Given a finished child under an unfinished parent When opening the root Then the child shows under it with a ✓ and its own counts', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'parent.json': runbook('Parent', [[agentStep('Prepare'), nestedStep('Child', 'child.json')]]),
+    'child.json': runbook('Child', [[agentStep('Work'), humanStep('Approve')]], { done: ['1.1', '1.2'] }),
+  })
+
+  // When
+  await page.goto('/')
+
+  // Then
+  await expect(page.locator('.rh')).toHaveText(['In progress 1'])
+  await expect(page.locator('.fold')).toHaveCount(0)
+  const child = page.locator('.rr').nth(1)
+  await expect(child.locator('.rn b')).toHaveText('Child')
+  await expect(child).toHaveClass(/\bdone\b/)
+  await expect(child.locator('.rf')).toHaveText('✓')
+  await expect(child.locator('.rc')).toHaveText('11')
+  await expect(page.locator('.rr').nth(0).locator('.rf')).toHaveText('1/2')
+})
+
+test('Given a match two levels down When searching Then it shows under its ancestors and only its title is highlighted', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'parent.json': runbook('Parent', [[nestedStep('Child', 'child.json')]]),
+    'child.json': runbook('Child', [[nestedStep('Deploy keys', 'keys.json')]]),
+    'keys.json': runbook('Deploy keys', [[agentStep('Work')]]),
+    'other.json': runbook('Other', [[agentStep('Work')]]),
+  })
+  await page.goto('/')
+  await expect(page.locator('.rr')).toHaveCount(4)
+
+  // When
+  await page.locator('#q').fill('keys')
+
+  // Then
+  await expect(page.locator('.rr .rn b')).toHaveText(['Parent', 'Child', 'Deploy keys'])
+  await expect(page.locator('.rr mark')).toHaveText(['keys'])
+})
+
+test('Given a runbook with no human steps When opening the root Then its human count of 0 is at full colour', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({ 'agents.json': runbook('Agents only', [[agentStep('Work')]]) })
+
+  // When
+  await page.goto('/')
+
+  // Then
+  await expect(page.locator('.rr .rc .h')).toHaveText('0')
+  await expect(page.locator('.rr .rc .h')).toHaveCSS('opacity', '1')
+})
+
+test('Given a section with no human steps When opening its runbook Then its human count of 0 in the index is at full colour', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({ 'agents.json': runbook('Agents only', [[agentStep('Work')]]) })
+
+  // When
+  await page.goto('/agents')
+
+  // Then
+  await expect(page.locator('#ix .xr .xc .h')).toHaveText('0')
+  await expect(page.locator('#ix .xr .xc .h')).toHaveCSS('opacity', '1')
+})
+
+test('Given a finished and an unfinished section When opening the runbook Then only the finished section’s index row is faint', async ({
+  page,
+}) => {
+  // Given
+  useRunbooks({
+    'two.json': runbook('Two sections', [[agentStep('First')], [agentStep('Second')]], { done: ['1.1'] }),
+  })
+
+  // When
+  await page.goto('/two')
+
+  // Then
+  const rows = page.locator('#ix .xr')
+  await expect(rows.nth(0).locator('.xf')).toHaveText('✓')
+  expect(Number(await rows.nth(0).evaluate((el) => getComputedStyle(el).opacity))).toBeLessThan(1)
+  await expect(rows.nth(1)).toHaveCSS('opacity', '1')
+})
+
 
 test('Given a runbook When ticking a step Then the file on disk holds the step id and the time it was opened', async ({
   page,

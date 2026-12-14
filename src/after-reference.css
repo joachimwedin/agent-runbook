@@ -1,0 +1,8 @@
+/* Design changes the owner chose after the reference. Kept apart so index.css stays the reference stylesheet. */
+/* Child runbooks hang under their parent: --d is the depth, and each level indents 24px with a tree line. */
+.rr.kid{position:relative;padding-left:calc(10px + var(--d) * 24px)}
+.rr.kid::before{content:"";position:absolute;left:calc(var(--d) * 24px - 11px);top:0;bottom:50%;width:14px;border-left:1.5px solid var(--edge);border-bottom:1.5px solid var(--edge);border-bottom-left-radius:6px}
+.rr.kid.mid::after{content:"";position:absolute;left:calc(var(--d) * 24px - 11px);top:50%;bottom:0;border-left:1.5px solid var(--edge)}
+.rr .tl{position:absolute;left:calc(var(--d) * 24px - 11px);top:0;bottom:0;border-left:1.5px solid var(--edge)}
+/* A finished section's index row steps back. */
+.xr.full{opacity:.55}

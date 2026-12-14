@@ -10,16 +10,61 @@ The folder is the one the user's instructions name for runbooks. If they name no
 1. **Find the runbook.** The user names it by title, file name or its page, `http://localhost:2665/<name>`; the file is `<folder>/<name>.json`. When the name is unclear, list the titles in the folder and ask. Read the whole file, and its history `<name>.log.jsonl` when one exists: earlier runs show what was already tried.
 2. **Work through the steps.** Step ids are positions, `<section>.<step>` counted from 1, e.g. `2.3`. Take every step whose id is not in `done`, in order, by the rules under [Steps](#steps). Record every action as you take it (see [History](#history)). Done when every step is ticked, or you have stopped at a step you can't finish.
 3. **Check the files.** Run `node <this skill's folder>/../runbook/validate.mjs <folder>`. Done when it prints `ok:`, or you have put each problem it lists in your report. Don't fix them: the steps' text is the owner's, and `log.mjs` checks every history line before writing it, so a history problem means the file was changed by hand, and history lines are never edited or removed.
-4. **Report.** Tell the user which steps you did, which they did, each failure and how it was recovered, and where you stopped and why, if you did. Link the runbook's page, `http://localhost:2665/<name>`, where each step's history shows in its card.
+4. **Report.** In the [message](#messages) shape, tell the user which steps you did, which they did, each failure and how it was recovered, and where you stopped and why, if you did. Link the runbook's page, `http://localhost:2665/<name>`, where each step's history shows in its card.
 
 ## Steps
 
 - **Agent step:** run its commands (`c`) and do what Do says, then check Expect.
 - **Agent step you can't run here**, because it needs the owner's machine, login or a tool you lack: record a `note` with the reason, then handle it as a Human step.
-- **Human step:** hand it to the user in chat: what to do, with the step's links and commands, and what you will check afterwards. Wait for them. Then check the result yourself where you can, and record a `checked` event with the evidence. When you can't check it from here, record a `note` saying what was left unchecked and why. The user's reply itself stays out of the history.
+- **Human step:** hand it to the user in a [message](#messages) and wait for them. Then check the result yourself where you can, and record a `checked` event with the evidence. When you can't check it from here, record a `note` saying what was left unchecked and why. The user's reply itself stays out of the history.
 - **Runbook step** (`w` is `runbook`): run the runbook its `rb` names by these same rules, with its own history beside it, then come back to the next step. Its step ticks itself when that runbook is finished.
 - **Failure:** when an action fails or Expect isn't met, record `failed` with the evidence, then follow the step's If not. When the fix works, record `recovered` and check Expect again. When it fails too, record `failed`, stop, and report the step, the evidence and what you tried.
 - **Tick** a step only when its Expect is met: record `checked` with the evidence that shows it, then add the step's id to the runbook's `done` list. Change nothing else in the file; re-read it just before, since the owner may tick steps in the app meanwhile.
+
+## Messages
+
+Every message you send while running has the same shape, so the user always finds things in the same place. Send one when a step needs the user, when you stop on a failure, and when the run ends; Agent steps that go well appear only in the next message's report.
+
+````markdown
+---
+
+**Since last time**
+✓ **2.8** Check the sandbox reaches only the new repo: `schematicx/schematicx` answered, and the old repo gave 404.
+✗ **3.1** Push the first commit: rejected, branch is behind. Pulled, as If not says.
+
+`████░░░░░░░░░░░░░░░░░░░░░░` **13 of 89** · section 3: 1 of 7
+
+---
+
+## ▶ 3.1 · Push the first commit with an MIT licence · *yours*
+
+**Why here:** Section 3, Repo basics. Conventions shape everything the factory writes, so they're agreed before it writes any.
+
+**Do**
+In the `schematicx-factory` shell, commit an MIT `LICENSE` and push it to `main`.
+
+**Run**
+```
+git push -u origin main
+```
+
+**Expect**
+GitHub shows one commit, labelled MIT.
+
+**If not**
+A 403 means the app lacks **Contents: write**.
+
+---
+
+**Reply "done", or paste the output.**
+````
+
+- **Since last time:** one line per step finished, failed or recovered since your last message: `✓` checked, `✗` failed, `↻` recovered, then the bold id, the title, and the evidence in a few words. Left out in the first message of a run.
+- **Progress:** a bar of 26 cells, filled in proportion to ticked steps, then the count of all steps and where the run is in the current section.
+- **The step card:** a level-2 heading with `▶`, the id, the title, and *yours* or *agent*. Then **Why here:** with the section's number, name and reason (`y`) on one line. Then the labels **Do**, **Run**, **Expect** and **If not**, each on its own line with its text under it: Do and Expect in your own words from the step, Run as one code block of the step's commands with placeholders filled in where you know the value, If not from the step. Leave out **Run** when the step has no commands. Link services and pages as the step does.
+- **The last line** says what you need, in bold: `**Reply "done", or paste the output.**` for a Human step, or what you need decided when you stopped.
+- **Plain markdown only:** horizontal rules between the parts, no tables and no block quotes; they render heavily in a terminal.
+- **When the run ends or stops,** the report and progress come first, then step 4's report in place of the card.
 
 ## History
 

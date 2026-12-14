@@ -152,11 +152,11 @@ export function RunbookPage({ file, runbooks, focus, onSave }: Props) {
                     {g.s && <span className="xsm">{g.s}</span>}
                   </span>
                   <span className="xc">
-                    <span className={agent ? 'a' : 'a z'}>
+                    <span className="a">
                       <AgentIcon />
                       {agent}
                     </span>
-                    <span className={human ? 'h' : 'h z'}>
+                    <span className="h">
                       <HumanIcon />
                       {human}
                     </span>

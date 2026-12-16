@@ -16,5 +16,5 @@ The runbook app (React, Vite, TypeScript), its local server, the runbook validat
 - `schema/runbook.schema.json` is the one definition of the file format, and `schema/log.schema.json` of a history line (`<name>.log.jsonl` beside the runbook, long output in `<name>.out/`). The app's types and the validator come from it; the validator adds the writing rules a schema can't express.
 - The server has no dependencies and runs as TypeScript through Node's type stripping (Node 22.18+): erasable syntax only, imports end in `.ts`.
 - The port is 2665 and never moves: a taken port is a fatal error. `PORT` exists only for tests and the skill's browser check.
-- `skills/runbook/check.mjs` is plain JavaScript run with a `playwright-core` path from `PLAYWRIGHT`; it starts `server/main.ts` on a copy of a folder.
+- `skills/runbook/check.ts` is run directly by Node (type stripping, like the server) with a `playwright-core` path from `PLAYWRIGHT`; it starts `server/main.ts` on a copy of a folder.
 - The checkout is shared by the macOS host and a Linux sandbox. When a build fails over a missing platform package (`@rolldown/binding-…`, `@esbuild/…`), `node_modules` was installed on the other system: run `npm ci` again on this one.

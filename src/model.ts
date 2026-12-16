@@ -41,6 +41,20 @@ export function parentOf(all: Runbooks, file: string): Parent | null {
   return null
 }
 
+// A step's full name, from the top runbook down: "top.json › 4.2 child.json › 1.1 Title". A loop of runbooks that nest
+// each other stops before a file repeats.
+export function stepName(all: Runbooks, file: string, id: string): string {
+  const step = stepsOf(all[file]).find((s) => s.id === id)
+  if (!step) throw new Error(`no step ${id} in ${file}`)
+  let name = `${file} › ${id} ${step.step.t}`
+  const seen = new Set([file])
+  for (let p = parentOf(all, file); p && !seen.has(p.file); p = parentOf(all, p.file)) {
+    name = `${p.file} › ${p.id} ${name}`
+    seen.add(p.file)
+  }
+  return name
+}
+
 // A nested-runbook step is done when its runbook is finished; it is never stored in `done`.
 export function isDone(all: Runbooks, rb: Runbook, { step, id }: NumberedStep, seen = new Set<Runbook>()): boolean {
   if (step.w !== 'runbook') return rb.done.includes(id)

@@ -290,6 +290,69 @@ test('Given a closed step When clicking its title Then its body opens', async ({
   await expect(page.locator('#c2\\.2 .bd')).toBeVisible()
 })
 
+test('Given the pointer over a step and nothing selected When pressing the copy shortcut Then the clipboard holds the step name and a toast shows it', async ({
+  page,
+  context,
+}) => {
+  // Given
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/react-repo-setup')
+  await page.locator('#c2\\.2 .ttl').hover()
+
+  // When
+  await page.keyboard.press('ControlOrMeta+c')
+
+  // Then
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('react-repo-setup.json › 2.2 Install dependencies')
+  await expect(page.locator('.toast')).toContainText('react-repo-setup.json › 2.2 Install dependencies')
+  await expect(page.locator('#c2\\.2 .bd')).toBeHidden()
+})
+
+test('Given a step in a nested runbook When copying its name Then the name starts at the parent runbook', async ({ page, context }) => {
+  // Given
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/authentication')
+  await page.locator('#c1\\.1 .ttl').hover()
+
+  // When
+  await page.keyboard.press('ControlOrMeta+c')
+
+  // Then
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    'react-repo-setup.json › 4.2 authentication.json › 1.1 Create the OIDC app',
+  )
+})
+
+test('Given text selected over a step When pressing the copy shortcut Then the selected text is copied as usual', async ({ page, context }) => {
+  // Given
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/react-repo-setup')
+  await page.locator('h1').selectText()
+  await page.locator('#c2\\.2 .ttl').hover()
+
+  // When
+  await page.keyboard.press('ControlOrMeta+c')
+
+  // Then
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('React repo setup')
+  await expect(page.locator('.toast')).toBeHidden()
+})
+
+test('Given the pointer over no step When pressing the copy shortcut Then nothing is copied and no toast shows', async ({ page, context }) => {
+  // Given
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/react-repo-setup')
+  await page.evaluate(() => navigator.clipboard.writeText('before'))
+  await page.locator('h1').hover()
+
+  // When
+  await page.keyboard.press('ControlOrMeta+c')
+
+  // Then
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('before')
+  await expect(page.locator('.toast')).toBeHidden()
+})
+
 test('Given a runbook When ticking steps in quick succession Then the file on disk holds every tick', async ({ page }) => {
   // Given
   await page.goto('/react-repo-setup')

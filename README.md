@@ -2,7 +2,7 @@
 
 Runbooks are plans written as checklists: numbered sections of steps, each marked for a Human or an Agent, with what to do, what to expect and what to do if it fails. This repo holds the app that shows them and the Claude Code skill that writes them.
 
-- **The app** lists every runbook in one folder at `http://localhost:2665`. Ticking a step saves it to the runbook's JSON file, and a runbook written into the folder appears without a reload. It works in any browser.
+- **The app** lists every runbook in one folder at `http://localhost:2665`. Ticking a step saves it to the runbook's JSON file, and a runbook written into the folder appears without a reload. Pressing ⌘C (Ctrl+C) over a step with nothing selected copies its name, e.g. `react-repo-setup.json › 4.2 authentication.json › 1.1 Create the OIDC app`, to hand to an agent. It works in any browser.
 - **The server** serves the app and reads and writes the folder. It listens on `127.0.0.1:2665` only and runs at login as a macOS LaunchAgent or a systemd user service.
 - **The `runbook` skill** turns a plan into a runbook file and checks it.
 - **The `run` skill** runs a runbook: it does the Agent steps, hands the Human steps to you, ticks each step whose Expect is met and records what it did in a history beside the runbook (`<name>.log.jsonl`, long output in `<name>.out/`). Each step's card shows its history.

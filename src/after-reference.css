@@ -23,3 +23,8 @@
 .hl .ob{grid-column:1/-1;margin:4px 0 6px;color:var(--ink)}
 .hl .ob pre{max-height:calc(12lh + 22px);overflow:auto}
 .hl .ob .cp{top:8px;transform:none}
+/* Cmd+C over a step copies its name; a toast at the bottom of the window shows what was copied. */
+.toast{position:fixed;left:50%;bottom:24px;z-index:20;transform:translateX(-50%);max-width:min(760px,calc(100vw - 32px));padding:10px 14px;border:1px solid var(--edge);border-radius:var(--rs);background:var(--code);box-shadow:0 8px 24px rgb(0 0 0/.45);font:500 13.5px/1.45 var(--m);color:var(--ink);overflow-wrap:anywhere;animation:toast-in .15s ease-out}
+.toast b{margin-right:6px;font:700 13px var(--f);color:var(--ok)}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,12px)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}

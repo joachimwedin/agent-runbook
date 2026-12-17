@@ -6,6 +6,7 @@ import {
   countSteps,
   isDone,
   parentOf,
+  stepName,
   stepsOf,
   type LogEvent,
   type NumberedStep,
@@ -41,6 +42,8 @@ export function RunbookPage({ file, runbooks, history, focus, onSave }: Props) {
   const [looks, setLooks] = useState<Record<string, CardLook>>(() => (focus ? { [focus]: { flash: true } } : {}))
   const [poppedSection, setPoppedSection] = useState<number | null>(null)
   const header = useRef<HTMLDivElement>(null)
+  const [copied, setCopied] = useState<string | null>(null)
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const patchLook = (id: string, change: CardLook) => setLooks((all) => ({ ...all, [id]: { ...all[id], ...change } }))
   const later = (ms: number, then: () => void) => setTimeout(then, ms)
@@ -54,6 +57,25 @@ export function RunbookPage({ file, runbooks, history, focus, onSave }: Props) {
   useEffect(() => {
     document.title = rb.title
   }, [rb.title])
+
+  // Cmd+C (Ctrl+C) with nothing selected copies the name of the step under the pointer, or of the focused step.
+  useEffect(() => {
+    const onCopy = (e: ClipboardEvent) => {
+      const selection = getSelection()
+      if (selection && !selection.isCollapsed) return
+      const card = document.querySelector('.cd:hover') ?? document.activeElement?.closest('.cd')
+      if (!card || !e.clipboardData) return
+      const name = stepName(runbooks, file, card.id.slice(1))
+      e.preventDefault()
+      e.clipboardData.setData('text/plain', name)
+      setCopied(name)
+      clearTimeout(copiedTimer.current)
+      copiedTimer.current = setTimeout(() => setCopied(null), 2000)
+    }
+    document.addEventListener('copy', onCopy)
+    return () => document.removeEventListener('copy', onCopy)
+  }, [runbooks, file])
+  useEffect(() => () => clearTimeout(copiedTimer.current), [])
 
   useLayoutEffect(() => {
     if (!focus) {
@@ -219,6 +241,11 @@ export function RunbookPage({ file, runbooks, history, focus, onSave }: Props) {
           )
         })}
       </div>
+      {copied && (
+        <div className="toast" role="status">
+          <b>Copied</b> {copied}
+        </div>
+      )}
     </>
   )
 }

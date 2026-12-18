@@ -17,6 +17,7 @@
   "ignorePatterns": [
     "skills/create/validate.mjs",
     "skills/run/log.mjs",
+    "server/checks.mjs",
     "dist"
   ]
 }

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { extname, join, normalize, sep } from 'node:path'
+import { answerMcp } from './mcp.ts'
 import { isOutFileName, isRunbookName, looksLikeRunbook, RunbookFolder } from './runbook-folder.ts'
 
 export const DEFAULT_PORT = 2665
@@ -50,6 +51,8 @@ const TYPES: Record<string, string> = {
  *   leading home folder written as `~`, every runbook by file name, and the events of each runbook that has any.
  * - `GET /api/runbooks/<file>` returns `{runbook, history}`; `PUT` replaces an existing runbook with the JSON body.
  * - `GET /api/runbooks/<name>/out/<file>` returns an output file from `<name>.out/` as plain text.
+ * - `POST /mcp` answers the Model Context Protocol (JSON-RPC over HTTP, JSON replies, no stream): tools to list, read,
+ *   log, tick and create runbooks, checked like the skills' scripts check them. See mcp.ts.
  * - `GET /api/events` is a server-sent event stream with one `change` event, `{"file": ...}`, per runbook whose file
  *   or log changed.
  * - Any other GET is a file of the built app, or else `index.html`, which routes by path; a missing file under
@@ -74,6 +77,7 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
       return send(res, 403, 'Open the app at http://localhost:' + actualPort)
     }
     const url = new URL(req.url ?? '/', 'http://localhost')
+    if (url.pathname === '/mcp') return mcp(req, res)
     if (url.pathname === '/api/events') return openStream(res)
     if (url.pathname === '/api/runbooks' && req.method === 'GET') {
       const runbooks = await folder.list()
@@ -102,6 +106,22 @@ export async function startServer({ dir, appDir, home, port }: ServerOptions): P
     if (!looksLikeRunbook(body)) return send(res, 400, 'The body must be a runbook with title and sections')
     await folder.write(name, body)
     res.writeHead(204).end()
+  }
+
+  async function mcp(req: IncomingMessage, res: ServerResponse) {
+    if (req.method !== 'POST') {
+      res.writeHead(405, { allow: 'POST', 'content-type': 'text/plain; charset=utf-8' }).end('Send JSON-RPC requests with POST')
+      return
+    }
+    let message: unknown
+    try {
+      message = JSON.parse(await readBody(req))
+    } catch {
+      return sendJson(res, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'The body must be JSON' } }, 400)
+    }
+    const reply = await answerMcp(message, folder)
+    if (reply.status === 202) return void res.writeHead(202).end()
+    sendJson(res, reply.body, reply.status)
   }
 
   async function output(name: string, file: string, res: ServerResponse) {
@@ -168,8 +188,8 @@ function send(res: ServerResponse, status: number, text: string) {
   res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(text)
 }
 
-function sendJson(res: ServerResponse, data: unknown) {
-  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+function sendJson(res: ServerResponse, data: unknown, status = 200) {
+  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(JSON.stringify(data))
 }
 

@@ -1,3 +1,4 @@
 # Bundles built by `npm run generate`: keep them out of GitHub's language count and collapsed in diffs.
 skills/create/validate.mjs linguist-generated
 skills/run/log.mjs linguist-generated
+server/checks.mjs linguist-generated

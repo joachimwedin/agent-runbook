@@ -61,7 +61,8 @@ function launchAgent({ home, node, repo, runbooksDir }: ServiceOptions): Service
     path,
     content,
     commands: {
-      start: `launchctl bootout ${domain}/${LABEL} 2>/dev/null; launchctl bootstrap ${domain} ${shell(path)}`,
+      // bootout returns before launchd has let go of the label, and a bootstrap straight after fails with error 5.
+      start: `launchctl bootout ${domain}/${LABEL} 2>/dev/null; sleep 2; launchctl bootstrap ${domain} ${shell(path)}`,
       restart: `launchctl kickstart -k ${domain}/${LABEL}`,
       uninstall: `launchctl bootout ${domain}/${LABEL} && rm ${shell(path)}`,
     },

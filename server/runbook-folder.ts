@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { watch, type FSWatcher } from 'node:fs'
-import { readdir, readFile, realpath, rename, writeFile } from 'node:fs/promises'
+import { appendFile, mkdir, readdir, readFile, realpath, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, join, sep } from 'node:path'
 
 // A file name that names a JSON file directly inside the folder.
@@ -85,6 +85,31 @@ export class RunbookFolder {
     } catch {
       return undefined
     }
+  }
+
+  // Whether a file of that name exists, runbook or not.
+  async has(name: string): Promise<boolean> {
+    return (await stat(join(this.path, name)).catch(() => undefined)) !== undefined
+  }
+
+  // The file names in a runbook's output folder, or none when it has no folder.
+  async outFiles(runbook: string): Promise<string[]> {
+    return readdir(join(this.path, `${stem(runbook)}.out`)).catch(() => [])
+  }
+
+  // Saves a new output file; refuses to overwrite one.
+  async writeOutput(runbook: string, file: string, data: string): Promise<void> {
+    if (!isOutFileName(file)) throw new Error(`Not an output file name: ${file}`)
+    const folder = join(this.path, `${stem(runbook)}.out`)
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, file), data, { flag: 'wx' })
+  }
+
+  // Appends one event line to a runbook's log, on a line of its own even when the last one lacks its newline.
+  async append(runbook: string, line: string): Promise<void> {
+    const path = join(this.path, `${stem(runbook)}.log.jsonl`)
+    const last = await readFile(path, 'utf8').catch(() => '')
+    await appendFile(path, (last === '' || last.endsWith('\n') ? '' : '\n') + line + '\n')
   }
 
   // Writes through a fresh temporary file, so neither a crash nor an overlapping write leaves a half-written runbook.

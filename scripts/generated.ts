@@ -37,6 +37,10 @@ export async function generatedFiles(): Promise<Record<string, string>> {
       'validator/cli.ts',
       '// Generated from validator/ by `npm run generate`: the validator with its schema, no dependencies.',
     ),
+    'server/checks.mjs': await bundle(
+      'validator/checks.ts',
+      '// Generated from validator/ by `npm run generate`: the checks the MCP endpoint uses, with their schemas, no dependencies.',
+    ),
     'skills/run/log.mjs': await bundle(
       'validator/log-cli.ts',
       '// Generated from validator/ by `npm run generate`: appends one checked event to a runbook\'s history.',

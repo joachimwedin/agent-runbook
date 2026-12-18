@@ -46,6 +46,27 @@ The repo is a Claude Code plugin marketplace with one plugin, `agent-runbook`, w
 
 Then ask Claude to turn a plan into a runbook, or to run one.
 
+## Connect agents over MCP
+
+The server also answers the [Model Context Protocol](https://modelcontextprotocol.io) at `http://localhost:2665/mcp`, so an agent can work on runbooks without the folder or the plugin's scripts. Its tools:
+
+| Tool | Does |
+| --- | --- |
+| `list_runbooks` | Every runbook with its steps done of all and its next step |
+| `get_runbook` | One runbook with its history |
+| `next_step` | The first unticked step, with its section and why |
+| `log_event` | Records `did`, `failed`, `recovered`, `checked` or `note` on a step, with long output saved beside it |
+| `tick_step` | Ticks a step, only when its latest event is `checked` |
+| `create_runbook` | Saves a new runbook after the validator's checks, or lists the problems |
+
+Each change is checked as the skills' scripts check it, and the app shows it without a reload. In Claude Code:
+
+```
+claude mcp add --transport http agent-runbook http://localhost:2665/mcp
+```
+
+From a Docker sandbox, use `http://host.docker.internal:2665/mcp`. There is no sign-in: anything that reaches the port can read and change the runbooks, so keep it on `127.0.0.1`.
+
 ## Check runbook files
 
 ```sh

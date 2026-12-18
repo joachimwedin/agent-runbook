@@ -44,6 +44,9 @@ describe('macOS', () => {
     expect(service.content).toContain('<key>RunAtLoad</key>\n  <true/>')
     expect(service.content).toContain('<key>KeepAlive</key>\n  <true/>')
     expect(service.commands.restart).toBe('launchctl kickstart -k gui/$(id -u)/com.agent-runbook')
+    expect(service.commands.start).toBe(
+      "launchctl bootout gui/$(id -u)/com.agent-runbook 2>/dev/null; sleep 2; launchctl bootstrap gui/$(id -u) /Users/ann/Library/LaunchAgents/com.agent-runbook.plist",
+    )
   })
 
   test('Given a folder name with an ampersand When defining the service Then it is escaped for XML', () => {

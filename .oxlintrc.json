@@ -15,7 +15,7 @@
     ]
   },
   "ignorePatterns": [
-    "skills/runbook/validate.mjs",
+    "skills/create/validate.mjs",
     "skills/run/log.mjs",
     "dist"
   ]

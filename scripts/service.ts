@@ -15,8 +15,8 @@ export interface ServiceDefinition {
   commands: { start: string; restart: string; uninstall: string }
 }
 
-const LABEL = 'com.runbook'
-const UNIT = 'runbook.service'
+const LABEL = 'com.agent-runbook'
+const UNIT = 'agent-runbook.service'
 
 // The login service that keeps the runbook server running: a LaunchAgent on macOS, a systemd user unit on Linux.
 export function serviceDefinition(options: ServiceOptions): ServiceDefinition {
@@ -25,7 +25,7 @@ export function serviceDefinition(options: ServiceOptions): ServiceDefinition {
 
 function launchAgent({ home, node, repo, runbooksDir }: ServiceOptions): ServiceDefinition {
   const path = join(home, 'Library', 'LaunchAgents', `${LABEL}.plist`)
-  const log = join(home, 'Library', 'Logs', 'runbook.log')
+  const log = join(home, 'Library', 'Logs', 'agent-runbook.log')
   const s = (value: string) => `<string>${xml(value)}</string>`
   const content = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

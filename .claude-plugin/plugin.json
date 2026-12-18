@@ -1,9 +1,9 @@
 {
-  "name": "runbook",
+  "name": "agent-runbook",
   "description": "Turn a plan into a runbook, a JSON checklist of Human and Agent steps shown at localhost:2665 by the runbook app, and run it with an agent that records each step's history.",
   "author": {
     "name": "Joachim Wedin"
   },
-  "repository": "https://github.com/joachimwedin/runbook",
+  "repository": "https://github.com/joachimwedin/agent-runbook",
   "license": "MIT"
 }

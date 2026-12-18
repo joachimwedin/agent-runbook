@@ -1,5 +1,5 @@
 {
-  "name": "runbook",
+  "name": "agent-runbook",
   "private": true,
   "version": "0.0.0",
   "type": "module",

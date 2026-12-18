@@ -1,12 +1,12 @@
 {
-  "name": "runbook",
-  "description": "The runbook app's plugin: the runbook skill, which turns a plan into a runbook for the app at localhost:2665, and the run skill, which runs one.",
+  "name": "agent-runbook",
+  "description": "The agent-runbook plugin: the create skill, which turns a plan into a runbook for the app at localhost:2665, and the run skill, which runs one.",
   "owner": {
     "name": "Joachim Wedin"
   },
   "plugins": [
     {
-      "name": "runbook",
+      "name": "agent-runbook",
       "source": "./",
       "description": "Turn a plan into a runbook, a JSON checklist of Human and Agent steps shown at localhost:2665 by the runbook app, and run it with an agent that records each step's history."
     }

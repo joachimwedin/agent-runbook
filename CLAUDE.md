@@ -1,11 +1,11 @@
-# runbook
+# agent-runbook
 
-The runbook app (React, Vite, TypeScript), its local server, the runbook validator, and the `runbook` skill as a Claude Code plugin. See `README.md` for what each part does.
+The runbook app (React, Vite, TypeScript), its local server, the runbook validator, and the `create` and `run` skills as a Claude Code plugin. See `README.md` for what each part does.
 
 ## Commands
 
 - `npm run typecheck`, `npm test` (Vitest), `npm run test:e2e` (Playwright): all three pass before a change is done.
-- `npm run generate` after changing a schema in `schema/` or `validator/`: it rewrites `schema/runbook.ts` and `schema/log.ts` (the app's types), `skills/runbook/validate.mjs` (the bundled validator) and `skills/run/log.mjs` (the run skill's bundled history writer). A unit test fails while any is stale.
+- `npm run generate` after changing a schema in `schema/` or `validator/`: it rewrites `schema/runbook.ts` and `schema/log.ts` (the app's types), `skills/create/validate.mjs` (the bundled validator) and `skills/run/log.mjs` (the run skill's bundled history writer). A unit test fails while any is stale.
 - `npm run test:e2e` builds the app and starts the server on 2665 with a temporary copy of `fixtures/runbooks/`. It refuses to reuse a server already on 2665, since that one serves real runbooks: stop the service first.
 
 ## Conventions
@@ -16,5 +16,5 @@ The runbook app (React, Vite, TypeScript), its local server, the runbook validat
 - `schema/runbook.schema.json` is the one definition of the file format, and `schema/log.schema.json` of a history line (`<name>.log.jsonl` beside the runbook, long output in `<name>.out/`). The app's types and the validator come from it; the validator adds the writing rules a schema can't express.
 - The server has no dependencies and runs as TypeScript through Node's type stripping (Node 22.18+): erasable syntax only, imports end in `.ts`.
 - The port is 2665 and never moves: a taken port is a fatal error. `PORT` exists only for tests and the skill's browser check.
-- `skills/runbook/check.ts` is run directly by Node (type stripping, like the server) with a `playwright-core` path from `PLAYWRIGHT`; it starts `server/main.ts` on a copy of a folder.
+- `skills/create/check.ts` is run directly by Node (type stripping, like the server) with a `playwright-core` path from `PLAYWRIGHT`; it starts `server/main.ts` on a copy of a folder.
 - The checkout is shared by the macOS host and a Linux sandbox. When a build fails over a missing platform package (`@rolldown/binding-…`, `@esbuild/…`), `node_modules` was installed on the other system: run `npm ci` again on this one.

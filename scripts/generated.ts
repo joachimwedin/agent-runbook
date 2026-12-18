@@ -33,7 +33,7 @@ export async function generatedFiles(): Promise<Record<string, string>> {
   return {
     'schema/runbook.ts': await types('runbook.schema.json', 'Runbook'),
     'schema/log.ts': await types('log.schema.json', 'LogEvent'),
-    'skills/runbook/validate.mjs': await bundle(
+    'skills/create/validate.mjs': await bundle(
       'validator/cli.ts',
       '// Generated from validator/ by `npm run generate`: the validator with its schema, no dependencies.',
     ),

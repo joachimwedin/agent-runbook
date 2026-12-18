@@ -13,12 +13,12 @@ describe('Linux', () => {
     const service = serviceDefinition({ ...base, platform: 'linux' })
 
     // Then
-    expect(service.path).toBe('/home/ann/.config/systemd/user/runbook.service')
+    expect(service.path).toBe('/home/ann/.config/systemd/user/agent-runbook.service')
     expect(service.content).toContain('ExecStart="/opt/node/bin/node" "/home/ann/repos/runbook/server/main.ts"')
     expect(service.content).toContain('Environment="RUNBOOKS_DIR=/home/ann/runbooks"')
     expect(service.content).toContain('Restart=on-failure')
     expect(service.content).toContain('WantedBy=default.target')
-    expect(service.commands.restart).toBe('systemctl --user restart runbook.service')
+    expect(service.commands.restart).toBe('systemctl --user restart agent-runbook.service')
   })
 
   test('Given a folder name with a percent sign and a quote When defining the service Then both are escaped', () => {
@@ -36,14 +36,14 @@ describe('macOS', () => {
     const service = serviceDefinition({ ...base, platform: 'darwin', home: '/Users/ann' })
 
     // Then
-    expect(service.path).toBe('/Users/ann/Library/LaunchAgents/com.runbook.plist')
+    expect(service.path).toBe('/Users/ann/Library/LaunchAgents/com.agent-runbook.plist')
     expect(service.content).toContain(
       '<key>ProgramArguments</key>\n  <array>\n    <string>/opt/node/bin/node</string>\n    <string>/home/ann/repos/runbook/server/main.ts</string>\n  </array>',
     )
     expect(service.content).toContain('<key>RUNBOOKS_DIR</key>\n    <string>/home/ann/runbooks</string>')
     expect(service.content).toContain('<key>RunAtLoad</key>\n  <true/>')
     expect(service.content).toContain('<key>KeepAlive</key>\n  <true/>')
-    expect(service.commands.restart).toBe('launchctl kickstart -k gui/$(id -u)/com.runbook')
+    expect(service.commands.restart).toBe('launchctl kickstart -k gui/$(id -u)/com.agent-runbook')
   })
 
   test('Given a folder name with an ampersand When defining the service Then it is escaped for XML', () => {
@@ -71,11 +71,11 @@ describe('install-service', () => {
 
       // Then
       expect(run.status, run.stderr).toBe(0)
-      const unit = readFileSync(join(home, '.config/systemd/user/runbook.service'), 'utf8')
+      const unit = readFileSync(join(home, '.config/systemd/user/agent-runbook.service'), 'utf8')
       expect(unit).toContain(`ExecStart="${process.execPath}"`)
       expect(unit).toContain(`Environment="RUNBOOKS_DIR=${runbooksDir}"`)
-      expect(run.stdout).toContain('systemctl --user restart runbook.service')
-      expect(run.stdout).toContain('systemctl --user disable --now runbook.service')
+      expect(run.stdout).toContain('systemctl --user restart agent-runbook.service')
+      expect(run.stdout).toContain('systemctl --user disable --now agent-runbook.service')
     },
   )
 

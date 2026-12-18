@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/joachimwedin/runbook/schema/runbook.schema.json",
+  "$id": "https://github.com/joachimwedin/agent-runbook/schema/runbook.schema.json",
   "title": "Runbook",
   "description": "One runbook file: a plan as numbered sections of steps a Human or an Agent ticks off. Step ids (2.3) come from position and are never stored.",
   "type": "object",

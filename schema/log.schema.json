@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/joachimwedin/runbook/schema/log.schema.json",
+  "$id": "https://github.com/joachimwedin/agent-runbook/schema/log.schema.json",
   "title": "LogEvent",
   "description": "One line of a runbook's history, `<name>.log.jsonl` beside `<name>.json`: one action an agent took on one step. Lines are only ever added.",
   "type": "object",

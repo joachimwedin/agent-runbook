@@ -9,7 +9,7 @@ The folder is the one the user's instructions name for runbooks. If they name no
 
 1. **Find the runbook.** The user names it by title, file name or its page, `http://localhost:2665/<name>`; the file is `<folder>/<name>.json`. When the name is unclear, list the titles in the folder and ask. Read the whole file, and its history `<name>.log.jsonl` when one exists: earlier runs show what was already tried.
 2. **Work through the steps.** Step ids are positions, `<section>.<step>` counted from 1, e.g. `2.3`. Take every step whose id is not in `done`, in order, by the rules under [Steps](#steps). Record every action as you take it (see [History](#history)). Done when every step is ticked, or you have stopped at a step you can't finish.
-3. **Check the files.** Run `node <this skill's folder>/../runbook/validate.mjs <folder>`. Done when it prints `ok:`, or you have put each problem it lists in your report. Don't fix them: the steps' text is the owner's, and `log.mjs` checks every history line before writing it, so a history problem means the file was changed by hand, and history lines are never edited or removed.
+3. **Check the files.** Run `node <this skill's folder>/../create/validate.mjs <folder>`. Done when it prints `ok:`, or you have put each problem it lists in your report. Don't fix them: the steps' text is the owner's, and `log.mjs` checks every history line before writing it, so a history problem means the file was changed by hand, and history lines are never edited or removed.
 4. **Report.** In the [message](#messages) shape, tell the user which steps you did, which they did, each failure and how it was recovered, and where you stopped and why, if you did. Link the runbook's page, `http://localhost:2665/<name>`, where each step's history shows in its card.
 
 ## Steps
@@ -94,4 +94,4 @@ Write each event for the owner reading the card weeks later:
 
 ## Files
 
-This skill lives in the `runbook` repo, two levels up, beside the `runbook` skill. `log.mjs` is generated from the repo's `validator/` and `schema/log.schema.json`, the format of a history line, by `npm run generate`: change those, not the bundle.
+This skill lives in the `agent-runbook` repo, two levels up, beside the `create` skill. `log.mjs` is generated from the repo's `validator/` and `schema/log.schema.json`, the format of a history line, by `npm run generate`: change those, not the bundle.
